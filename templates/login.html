@@ -2,9 +2,10 @@
 <html lang="zh-CN" data-theme="netease-dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>网易云音乐登录 - 网易云音乐工具箱</title>
+    <title>账号登录 - 网易云音乐工具箱</title>
+    <title>账号登录 - 音乐工具箱</title>
     <link href="../static/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../static/vendor/glass-hq/styles.css">
     <script>
         (function () {
             var themes = ['netease-dark', 'light-fresh', 'vinyl-retro', 'aurora-blue'];
@@ -29,6 +30,16 @@
             --card-border: rgba(255, 255, 255, 0.08);
             --card-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
             --surface-2: rgba(255, 255, 255, 0.05);
+            --hover-bg: rgba(255, 255, 255, 0.08);
+            --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.065) 48%, rgba(255, 255, 255, 0.035) 100%);
+            --glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.10) 52%, rgba(255, 255, 255, 0.055) 100%);
+            --glass-border: rgba(255, 255, 255, 0.19);
+            --glass-inner-stroke: rgba(255, 255, 255, 0.04);
+            --glass-highlight: rgba(255, 255, 255, 0.46);
+            --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.32), 0 2px 8px rgba(0, 0, 0, 0.18);
+            --glass-track: rgba(255, 255, 255, 0.045);
+            --glass-active-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.19), rgba(255, 255, 255, 0.055));
+            --glass-active-border: rgba(255, 255, 255, 0.25);
             --input-bg: rgba(255, 255, 255, 0.06);
             --input-border: rgba(255, 255, 255, 0.12);
             --option-bg: #1b1d25;
@@ -55,6 +66,16 @@
             --card-border: rgba(15, 23, 42, 0.07);
             --card-shadow: 0 14px 36px rgba(20, 30, 60, 0.08);
             --surface-2: #f7f8fb;
+            --hover-bg: rgba(15, 23, 42, 0.06);
+            --glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.88) 0%, rgba(255, 255, 255, 0.62) 52%, rgba(255, 255, 255, 0.50) 100%);
+            --glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.74) 52%, rgba(255, 255, 255, 0.62) 100%);
+            --glass-border: rgba(255, 255, 255, 0.86);
+            --glass-inner-stroke: rgba(15, 23, 42, 0.055);
+            --glass-highlight: rgba(255, 255, 255, 0.98);
+            --glass-shadow: 0 10px 28px rgba(31, 45, 80, 0.12), 0 2px 6px rgba(31, 45, 80, 0.07);
+            --glass-track: rgba(255, 255, 255, 0.42);
+            --glass-active-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(255, 255, 255, 0.66));
+            --glass-active-border: rgba(255, 255, 255, 0.96);
             --input-bg: #ffffff;
             --input-border: #dfe3ea;
             --option-bg: #ffffff;
@@ -81,6 +102,16 @@
             --card-border: rgba(214, 178, 120, 0.22);
             --card-shadow: 0 20px 50px rgba(0, 0, 0, 0.50);
             --surface-2: rgba(255, 232, 190, 0.06);
+            --hover-bg: rgba(255, 232, 190, 0.10);
+            --glass-bg: linear-gradient(145deg, rgba(255, 235, 200, 0.16) 0%, rgba(255, 232, 190, 0.07) 52%, rgba(255, 232, 190, 0.035) 100%);
+            --glass-bg-hover: linear-gradient(145deg, rgba(255, 235, 200, 0.23) 0%, rgba(255, 232, 190, 0.11) 52%, rgba(255, 232, 190, 0.06) 100%);
+            --glass-border: rgba(255, 226, 178, 0.26);
+            --glass-inner-stroke: rgba(255, 232, 190, 0.05);
+            --glass-highlight: rgba(255, 244, 220, 0.52);
+            --glass-shadow: 0 12px 34px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.22);
+            --glass-track: rgba(255, 232, 190, 0.05);
+            --glass-active-bg: linear-gradient(145deg, rgba(255, 235, 200, 0.18), rgba(255, 232, 190, 0.055));
+            --glass-active-border: rgba(255, 226, 178, 0.32);
             --input-bg: rgba(255, 232, 190, 0.06);
             --input-border: rgba(214, 178, 120, 0.24);
             --option-bg: #261b13;
@@ -108,6 +139,16 @@
             --card-border: rgba(125, 211, 252, 0.14);
             --card-shadow: 0 20px 54px rgba(1, 8, 22, 0.55);
             --surface-2: rgba(125, 211, 252, 0.06);
+            --hover-bg: rgba(125, 211, 252, 0.10);
+            --glass-bg: linear-gradient(145deg, rgba(190, 232, 255, 0.17) 0%, rgba(125, 211, 252, 0.07) 52%, rgba(125, 211, 252, 0.035) 100%);
+            --glass-bg-hover: linear-gradient(145deg, rgba(190, 232, 255, 0.24) 0%, rgba(125, 211, 252, 0.11) 52%, rgba(125, 211, 252, 0.06) 100%);
+            --glass-border: rgba(186, 230, 253, 0.26);
+            --glass-inner-stroke: rgba(190, 232, 255, 0.05);
+            --glass-highlight: rgba(230, 248, 255, 0.55);
+            --glass-shadow: 0 12px 36px rgba(1, 8, 22, 0.42), 0 2px 8px rgba(1, 8, 22, 0.20);
+            --glass-track: rgba(125, 211, 252, 0.05);
+            --glass-active-bg: linear-gradient(145deg, rgba(190, 232, 255, 0.21), rgba(125, 211, 252, 0.065));
+            --glass-active-border: rgba(186, 230, 253, 0.34);
             --input-bg: rgba(125, 211, 252, 0.06);
             --input-border: rgba(125, 211, 252, 0.16);
             --option-bg: #0f223c;
@@ -135,10 +176,10 @@
             transition: background-color .25s ease, color .25s ease;
         }
         .page-container {
-            width: 100%;
-            max-width: 900px;
+            width: min(calc(100vw - 32px), 1160px);
+            max-width: none;
             margin: 0 auto;
-            padding: 24px 16px 40px;
+            padding: 34px 12px 40px;
             flex: 1 0 auto;
         }
         .topbar {
@@ -146,8 +187,8 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            flex-wrap: wrap;
-            margin-bottom: 28px;
+            flex-wrap: nowrap;
+            margin-bottom: 24px;
         }
         .brand {
             display: flex;
@@ -177,7 +218,7 @@
         }
         .brand-title {
             font-family: var(--font-heading);
-            font-size: 1.4rem;
+            font-size: 1.5rem;
             font-weight: 700;
             line-height: 1.2;
             margin: 0;
@@ -191,47 +232,114 @@
             display: flex;
             align-items: center;
             gap: 8px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
+        }
+        .skin-bar,
+        .back-link {
+            position: relative;
+            isolation: isolate;
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            box-shadow:
+                var(--glass-shadow),
+                inset 0 1px 0 var(--glass-highlight),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+                inset 0 0 0 1px var(--glass-inner-stroke);
+            backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+            -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
+            transition: background .22s ease, border-color .2s ease, box-shadow .22s ease, transform .2s ease;
+        }
+        .skin-bar::before,
+        .back-link::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            border-radius: inherit;
+            pointer-events: none;
+            background:
+                radial-gradient(130% 180% at 12% -35%, var(--glass-highlight), transparent 46%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 42%);
+            opacity: .58;
+        }
+        .skin-bar > :not([data-lg-layer]),
+        .back-link > :not([data-lg-layer]) {
+            position: relative;
+            z-index: 3;
         }
         .skin-bar {
             display: flex;
             align-items: center;
             gap: 4px;
-            padding: 5px 6px;
-            background: var(--surface-2);
-            border: 1px solid var(--card-border);
+            padding: 5px 6px 5px 12px;
             border-radius: 999px;
         }
         .skin-btn {
-            border: 0;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border: 1px solid transparent;
+            border-radius: 999px;
             background: transparent;
             color: var(--text-muted);
-            border-radius: 999px;
-            padding: 5px 11px;
-            font-size: .78rem;
+            font-size: .8rem;
+            line-height: 1.4;
+            white-space: nowrap;
             cursor: pointer;
-            transition: all .18s ease;
+            transition: background-color .18s ease, color .18s ease, box-shadow .18s ease, border-color .18s ease, transform .18s ease;
         }
-        .skin-btn:hover { background: var(--input-bg); color: var(--text); }
+        .skin-btn:hover {
+            color: var(--text);
+            background: var(--hover-bg);
+            transform: translateY(-1px);
+        }
         .skin-btn.is-active {
-            background: var(--accent-grad);
             color: #fff;
-            box-shadow: 0 4px 12px var(--accent-glow);
+            border-color: rgba(255, 255, 255, 0.30);
+            background:
+                radial-gradient(110% 85% at 22% -10%, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.12) 28%, transparent 52%),
+                var(--accent-grad);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.60),
+                inset 0 -1px 1px rgba(0, 0, 0, 0.16),
+                0 5px 14px var(--accent-glow);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.20);
+            transform: none;
         }
         .back-link {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            padding: 7px 14px;
+            gap: 7px;
+            padding: 8px 14px;
             border-radius: 999px;
-            border: 1px solid var(--card-border);
-            background: var(--surface-2);
             color: var(--text);
             text-decoration: none;
-            font-size: .82rem;
-            transition: all .18s ease;
+            font-size: .8rem;
+            white-space: nowrap;
         }
-        .back-link:hover { color: var(--accent-2); border-color: var(--accent-2); }
+        .back-link:hover {
+            color: var(--accent-2);
+            background: var(--glass-bg-hover);
+            border-color: var(--glass-border);
+            box-shadow:
+                var(--glass-shadow),
+                0 0 0 1px var(--accent-soft, rgba(230, 0, 38, 0.14)),
+                inset 0 1px 0 var(--glass-highlight),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.10);
+            transform: translateY(-1px);
+        }
+        .back-link:active { transform: translateY(0) scale(.985); }
+        html.glass-hq-ready .skin-bar,
+        html.glass-hq-ready .back-link {
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        html.glass-hq-ready .skin-bar::before,
+        html.glass-hq-ready .back-link::before {
+            display: none;
+        }
 
         .login-card {
             width: 100%;
@@ -262,6 +370,18 @@
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px;
         }
+        .account-add-row { margin-top: 10px; display: flex; justify-content: flex-start; }
+        .account-add-btn {
+            padding: 7px 14px;
+            border-radius: 10px;
+            border: 1px dashed var(--accent-border);
+            background: transparent;
+            color: var(--accent);
+            font-size: .82rem;
+            cursor: pointer;
+        }
+        .account-add-btn:hover { background: var(--accent-glow); }
+        .account-add-btn:disabled { opacity: .5; cursor: not-allowed; }
         .account-card {
             padding: 11px 12px;
             border-radius: 12px;
@@ -751,7 +871,7 @@
                 <span class="brand-logo">♪</span>
                 <div>
                     <h1 class="brand-title">网易云音乐工具箱</h1>
-                    <div class="brand-sub">扫码登录 · 手机验证码 · Cookie 导入</div>
+                    <div class="brand-sub">扫码登录 · 手机验证码 · Cookie 导入 · 最多 5 个子账号</div>
                 </div>
             </a>
             <div class="top-actions">
@@ -768,42 +888,13 @@
         <main class="login-card">
             <div class="card-head">
                 <h2>网易云音乐登录</h2>
-                <div class="card-sub">三种方式任选其一，登录成功后 Cookie 会自动写入对应账号：主账号 <code>cookie.txt</code>，子账号 <code>accounts/cookie_sub.txt</code></div>
+                <div class="card-sub">支持 1 个主账号 + 最多 5 个子账号；登录成功后 Cookie 自动写入点选的账号文件（主账号 <code>cookie.txt</code>，子账号 <code>accounts/cookie_sub_1.txt</code> ~ <code>cookie_sub_5.txt</code>）</div>
             </div>
 
             <div class="account-area">
-                <div class="account-cards">
-                    <div class="account-card is-target" id="account-card-main" data-slot="main" title="点击设为本次登录保存的账号">
-                        <div class="account-head">
-                            <span class="account-name"><span class="status-dot" id="status-dot-main"></span>主账号<span class="effective-tag" id="effective-main" style="display:none;">生效中</span></span>
-                            <span class="vip-badge" id="vip-main">未登录</span>
-                        </div>
-                        <div class="account-nick" id="nick-main">未登录</div>
-                        <div class="vip-expire" id="expire-main"></div>
-                        <div class="account-foot">
-                            <span class="account-meta" id="meta-main">cookie.txt</span>
-                            <button type="button" class="link-btn account-clear" id="clear-main" data-slot="main" style="display:none;">清除</button>
-                        </div>
-                    </div>
-                    <div class="account-card" id="account-card-sub" data-slot="sub" title="点击设为本次登录保存的账号">
-                        <div class="account-head">
-                            <span class="account-name"><span class="status-dot" id="status-dot-sub"></span>子账号<span class="effective-tag" id="effective-sub" style="display:none;">生效中</span></span>
-                            <span class="vip-badge" id="vip-sub">未登录</span>
-                        </div>
-                        <div class="account-nick" id="nick-sub">未登录</div>
-                        <div class="vip-expire" id="expire-sub"></div>
-                        <div class="account-foot">
-                            <span class="account-meta" id="meta-sub">accounts/cookie_sub.txt</span>
-                            <button type="button" class="link-btn account-clear" id="clear-sub" data-slot="sub" style="display:none;">清除</button>
-                        </div>
-                    </div>
-                </div>
+                <div class="account-cards" id="netease-account-cards"></div>
                 <div class="account-tip" id="account-tip">主账号没有 VIP 时会自动切换到有 VIP 的子账号</div>
-                <div class="login-target" id="login-target">
-                    <span>本次登录保存到：</span>
-                    <button type="button" class="target-btn is-active" data-slot="main">主账号</button>
-                    <button type="button" class="target-btn" data-slot="sub">子账号</button>
-                </div>
+                <div class="login-target" id="login-target"></div>
             </div>
 
             <div class="method-tabs" id="method-tabs" role="tablist" aria-label="登录方式">
@@ -928,8 +1019,13 @@
 
             var loggedIn = false;
             var currentSlot = 'main';
-            var SLOT_LABELS = { main: '主账号', sub: '子账号' };
-            var SLOT_FILES = { main: 'cookie.txt', sub: 'accounts/cookie_sub.txt' };
+            var SUB_SLOTS = ['sub1', 'sub2', 'sub3', 'sub4', 'sub5'];
+            var SLOT_LABELS = { main: '主账号' };
+            var SLOT_FILES = { main: 'cookie.txt' };
+            for (var si = 1; si <= 5; si++) {
+                SLOT_LABELS['sub' + si] = '子账号' + si;
+                SLOT_FILES['sub' + si] = 'accounts/cookie_sub_' + si + '.txt';
+            }
             var qrKey = null;
             var qrSlot = 'main';
             var qrPollTimer = null;
@@ -955,32 +1051,66 @@
 
             function slotLabel(slot) { return SLOT_LABELS[slot] || SLOT_LABELS.main; }
             function slotFile(slot) { return SLOT_FILES[slot] || SLOT_FILES.main; }
+            function escHtml(v) {
+                return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+            function neteaseVisibleSlots(accounts) {
+                var visible = ['main'];
+                for (var i = 0; i < SUB_SLOTS.length; i++) {
+                    var s = SUB_SLOTS[i];
+                    if ((accounts[s] && accounts[s].has_cookie) || s === currentSlot) visible.push(s);
+                }
+                return visible;
+            }
             function setTargetSlot(slot) {
-                currentSlot = slot === 'sub' ? 'sub' : 'main';
-                var btns = document.querySelectorAll('.target-btn');
-                for (var i = 0; i < btns.length; i++) {
-                    btns[i].classList.toggle('is-active', btns[i].getAttribute('data-slot') === currentSlot);
-                }
-                var cards = document.querySelectorAll('.account-card');
-                for (var j = 0; j < cards.length; j++) {
-                    cards[j].classList.toggle('is-target', cards[j].getAttribute('data-slot') === currentSlot);
-                }
-                if (qrPollTimer || qrKey || qrLoaded || qrLoading) {
+                currentSlot = SLOT_LABELS[slot] ? slot : 'main';
+                qrForced = false;
+                if (accountStatus) renderAccounts(accountStatus);
+                if (!qrLayout.classList.contains('d-none')) {
                     qrLoaded = false;
                     loadQr();
                 }
             }
-            var targetBtns = document.querySelectorAll('.target-btn');
-            for (var ti = 0; ti < targetBtns.length; ti++) {
-                targetBtns[ti].addEventListener('click', function () {
-                    setTargetSlot(this.getAttribute('data-slot'));
-                });
-            }
-            var accountCards = document.querySelectorAll('.account-card');
-            for (var ci = 0; ci < accountCards.length; ci++) {
-                accountCards[ci].addEventListener('click', function (e) {
-                    if (e.target.closest('.account-clear')) return;
-                    setTargetSlot(this.getAttribute('data-slot'));
+            $('login-target').addEventListener('click', function (e) {
+                var btn = e.target.closest('.target-btn');
+                if (btn) setTargetSlot(btn.getAttribute('data-slot'));
+            });
+            $('netease-account-cards').addEventListener('click', function (e) {
+                var clearBtn = e.target.closest('.account-clear');
+                if (clearBtn) {
+                    e.stopPropagation();
+                    handleNeteaseClear(clearBtn.getAttribute('data-slot'));
+                    return;
+                }
+                var addBtn = e.target.closest('#netease-add-sub-btn');
+                if (addBtn) {
+                    var accounts = (accountStatus && accountStatus.accounts) || {};
+                    for (var i = 0; i < SUB_SLOTS.length; i++) {
+                        var s = SUB_SLOTS[i];
+                        if (!(accounts[s] && accounts[s].has_cookie) && s !== currentSlot) {
+                            setTargetSlot(s);
+                            break;
+                        }
+                    }
+                    return;
+                }
+                var card = e.target.closest('.account-card');
+                if (card) setTargetSlot(card.getAttribute('data-slot'));
+            });
+            function handleNeteaseClear(slot) {
+                var label = slotLabel(slot);
+                if (!confirm('确定要清除' + label + '的登录 Cookie 吗？')) return;
+                postJson('/api/login/logout', { slot: slot }).then(function (res) {
+                    if (res.ok && res.data && res.data.success) {
+                        if (currentSlot === slot) currentSlot = 'main';
+                        setMsg(qrMsg, '', '');
+                        setMsg(phoneMsg, '', '');
+                        loadStatus(false);
+                    } else {
+                        alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
+                    }
+                }).catch(function () {
+                    alert('网络异常，请确认服务已启动');
                 });
             }
 
@@ -994,80 +1124,84 @@
             }
             function renderAccounts(data) {
                 var accounts = (data && data.accounts) || {};
-                var slots = ['main', 'sub'];
-                for (var i = 0; i < slots.length; i++) {
-                    var slot = slots[i];
+                var visible = neteaseVisibleSlots(accounts);
+                if (visible.indexOf(currentSlot) === -1) currentSlot = 'main';
+                var cardsHtml = '';
+                for (var i = 0; i < visible.length; i++) {
+                    var slot = visible[i];
                     var a = accounts[slot] || {};
-                    var dot = $('status-dot-' + slot);
-                    var badge = $('vip-' + slot);
-                    var nick = $('nick-' + slot);
-                    var expireEl = $('expire-' + slot);
-                    var meta = $('meta-' + slot);
-                    var clearBtn = $('clear-' + slot);
-                    dot.classList.toggle('is-online', !!a.logged_in);
-                    expireEl.textContent = '';
-                    expireEl.className = 'vip-expire';
-                    badge.className = 'vip-badge';
                     var hasCookie = !!a.has_cookie;
-                    if (!hasCookie) {
-                        badge.textContent = '未登录';
-                        nick.textContent = '未登录';
-                    } else if (a.account_valid === false) {
-                        badge.textContent = 'Cookie 已失效';
-                        badge.classList.add('is-error');
-                        nick.textContent = '请重新登录';
-                    } else {
+                    var dotClass = 'status-dot' + (a.logged_in ? ' is-online' : '');
+                    var badgeText = '未登录';
+                    var badgeClass = 'vip-badge';
+                    var nickText = '未登录';
+                    if (hasCookie && a.account_valid === false) {
+                        badgeText = 'Cookie 已失效';
+                        badgeClass += ' is-error';
+                        nickText = '请重新登录';
+                    } else if (hasCookie) {
                         var nameText = a.nickname || ('已登录' + (a.userId ? '（ID: ' + a.userId + '）' : ''));
                         if (a.is_vip === true) {
-                            badge.textContent = 'VIP';
-                            badge.classList.add('is-vip');
-                            nick.textContent = nameText;
+                            badgeText = 'VIP';
+                            badgeClass += ' is-vip';
                         } else if (a.is_vip === false) {
-                            badge.textContent = '无 VIP';
-                            badge.classList.add('is-normal');
-                            nick.textContent = nameText;
+                            badgeText = '无 VIP';
+                            badgeClass += ' is-normal';
                         } else {
-                            badge.textContent = '状态未知';
-                            nick.textContent = nameText + '（账号信息暂未获取）';
+                            badgeText = '状态未知';
                         }
+                        nickText = nameText;
                     }
+                    var expireHtml = '';
                     var expireText = a.vip_expire_text || '';
                     if (hasCookie && a.account_valid !== false) {
                         if (expireText) {
-                            expireEl.textContent = expireText;
-                            expireEl.classList.add('is-show');
-                            if (a.vip_expire_status === 'active') expireEl.classList.add('is-active');
-                            else if (a.vip_expire_status === 'expired') expireEl.classList.add('is-expired');
+                            var expCls = 'vip-expire is-show';
+                            if (a.vip_expire_status === 'active') expCls += ' is-active';
+                            else if (a.vip_expire_status === 'expired') expCls += ' is-expired';
+                            expireHtml = '<div class="' + expCls + '">' + escHtml(expireText) + '</div>';
                         } else if (a.is_vip === true) {
-                            expireEl.textContent = 'VIP 到期时间暂未获取';
-                            expireEl.classList.add('is-show');
+                            expireHtml = '<div class="vip-expire is-show">VIP 到期时间暂未获取</div>';
                         }
                     }
-                    meta.textContent = '';
-                    var fileEl = document.createElement('span');
-                    fileEl.className = 'meta-file';
-                    fileEl.textContent = a.cookie_file || slotFile(slot);
-                    fileEl.title = fileEl.textContent;
-                    meta.appendChild(fileEl);
-                    if (a.updated_at) {
-                        var timeEl = document.createElement('span');
-                        timeEl.className = 'meta-time';
-                        timeEl.textContent = '更新：' + a.updated_at;
-                        meta.appendChild(timeEl);
-                    }
-                    clearBtn.style.display = hasCookie ? '' : 'none';
-                    var effTag = $('effective-' + slot);
-                    if (effTag) effTag.style.display = (a.effective && data && data.logged_in) ? '' : 'none';
+                    var metaHtml = '<span class="meta-file" title="' + escHtml(a.cookie_file || slotFile(slot)) + '">' + escHtml(a.cookie_file || slotFile(slot)) + '</span>';
+                    if (a.updated_at) metaHtml += '<span class="meta-time">更新：' + escHtml(a.updated_at) + '</span>';
+                    var effHtml = (a.effective && data && data.logged_in) ? '<span class="effective-tag">生效中</span>' : '';
+                    cardsHtml += '<div class="account-card' + (slot === currentSlot ? ' is-target' : '') + '" data-slot="' + slot + '" title="点击设为本次登录保存的账号">' +
+                        '<div class="account-head"><span class="account-name"><span class="' + dotClass + '"></span>' + slotLabel(slot) + effHtml + '</span>' +
+                        '<span class="' + badgeClass + '">' + escHtml(badgeText) + '</span></div>' +
+                        '<div class="account-nick">' + escHtml(nickText) + '</div>' + expireHtml +
+                        '<div class="account-foot"><span class="account-meta">' + metaHtml + '</span>' +
+                        (hasCookie ? '<button type="button" class="link-btn account-clear" data-slot="' + slot + '">清除</button>' : '') +
+                        '</div></div>';
                 }
+                var subCount = 0;
+                for (var k = 0; k < SUB_SLOTS.length; k++) {
+                    if (accounts[SUB_SLOTS[k]] && accounts[SUB_SLOTS[k]].has_cookie) subCount++;
+                }
+                if (subCount < 5) {
+                    cardsHtml += '<button type="button" class="account-add-btn" id="netease-add-sub-btn" style="grid-column:1/-1;">+ 添加子账号（' + subCount + '/5）</button>';
+                }
+                $('netease-account-cards').innerHTML = cardsHtml;
+
+                var targetHtml = '<span>本次登录保存到：</span>';
+                for (var t = 0; t < visible.length; t++) {
+                    var vs = visible[t];
+                    var va = accounts[vs] || {};
+                    targetHtml += '<button type="button" class="target-btn' + (vs === currentSlot ? ' is-active' : '') + '" data-slot="' + vs + '">' +
+                        slotLabel(vs) + ((va.has_cookie || vs === 'main') ? '' : '（新）') + '</button>';
+                }
+                $('login-target').innerHTML = targetHtml;
+
                 var tip = $('account-tip');
                 tip.className = 'account-tip';
                 if (!data || !data.logged_in) {
-                    tip.textContent = '主账号没有 VIP 时会自动切换到有 VIP 的子账号';
+                    tip.textContent = '主账号没有 VIP 时会自动切换到有 VIP 的子账号（最多 5 个子账号）';
                 } else if (data.active_reason === 'both_no_vip') {
-                    tip.textContent = '主账号和子账号都没有 VIP，高音质可能无法解析或下载（当前使用主账号）';
+                    tip.textContent = '当前已登录账号都没有 VIP，高音质可能无法解析或下载（当前使用' + (data.active_label || '主账号') + '）';
                     tip.classList.add('is-warn');
                 } else if (data.active_reason === 'sub_vip_fallback') {
-                    tip.textContent = '当前生效：子账号（主账号无 VIP，已自动切换到子账号）';
+                    tip.textContent = '当前生效：' + data.active_label + '（主账号无 VIP，已自动切换到有 VIP 的子账号）';
                     tip.classList.add('is-ok');
                 } else if (data.active_label) {
                     tip.textContent = '当前生效：' + data.active_label + (data.any_vip ? '（VIP）' : '（未检测到 VIP）');
@@ -1118,30 +1252,8 @@
                 });
             }
 
-            // ---------- 清除单个账号 ----------
-            var clearBtns = document.querySelectorAll('.account-clear');
-            for (var cbi = 0; cbi < clearBtns.length; cbi++) {
-                clearBtns[cbi].addEventListener('click', function (e) {
-                    e.stopPropagation();
-                    var slot = this.getAttribute('data-slot');
-                    var label = slotLabel(slot);
-                    if (!confirm('确定要清除' + label + '的登录 Cookie 吗？')) return;
-                    postJson('/api/login/logout', { slot: slot }).then(function (res) {
-                        if (res.ok && res.data && res.data.success) {
-                            setMsg(qrMsg, '', '');
-                            setMsg(phoneMsg, '', '');
-                            loadStatus(false);
-                        } else {
-                            alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
-                        }
-                    }).catch(function () {
-                        alert('网络异常，请确认服务已启动');
-                    });
-                });
-            }
-
             // ---------- 方式切换 ----------
-            var tabs = document.querySelectorAll('.method-tab');
+            var tabs = document.querySelectorAll('#method-tabs .method-tab');
             var panels = document.querySelectorAll('.method-panel');
             function switchPanel(name) {
                 for (var i = 0; i < tabs.length; i++) {
@@ -1430,6 +1542,30 @@
 
             switchPanel('qr');
             loadStatus(true);
+        })();
+    </script>
+    <script>
+        // 渐进增强：支持 WebGL2 的现代浏览器用 Glass-HQ 渲染真实折射液态玻璃，否则继续使用 CSS 毛玻璃
+        (function () {
+            if (!('OffscreenCanvas' in window)) return;
+            var testCanvas = document.createElement('canvas');
+            if (!testCanvas.getContext || !testCanvas.getContext('webgl2')) return;
+            if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('color', 'light-dark(#fff, #000)')) return;
+            var targets = document.querySelectorAll('.skin-bar, .back-link');
+            if (!targets.length) return;
+            import('/static/vendor/glass-hq/index.js').then(function (mod) {
+                try {
+                    targets.forEach(function (el) {
+                        mod.glass(el, { radius: 'capsule', interactive: false });
+                    });
+                    window.__glassHqApi = mod;
+                    document.documentElement.classList.add('glass-hq-ready');
+                } catch (e) {
+                    console.warn('Liquid Glass 初始化失败，继续使用 CSS 毛玻璃：', e);
+                }
+            }).catch(function (e) {
+                console.warn('Liquid Glass 加载失败，继续使用 CSS 毛玻璃：', e);
+            });
         })();
     </script>
 </body>

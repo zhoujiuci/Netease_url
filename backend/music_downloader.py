@@ -140,7 +140,7 @@ class MusicDownloader:
             ffmpeg_path: ffmpeg 可执行文件路径，为 None 时启动时检测一次
         """
         self.download_dir = Path(download_dir)
-        self.download_dir.mkdir(exist_ok=True)
+        self.download_dir.mkdir(parents=True, exist_ok=True)
         self.max_concurrent = max_concurrent
 
         self.api = NeteaseAPI()

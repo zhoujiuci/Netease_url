@@ -1,7 +1,7 @@
-# Netease_url Docker Compose 完整部署配置
+# Netease_url Docker Compose 完整部署配置（纯网易云音乐单音源）
 #
 # 使用步骤（在项目根目录执行）：
-#   1. 首次启动前先准备 Cookie 文件：
+#   1. 首次启动前先准备主账号 Cookie 文件：
 #        cp cookie.txt.example cookie.txt
 #      （Windows 可把 cookie.txt.example 复制一份并改名为 cookie.txt）
 #      必须先有该文件，否则 Docker 可能把挂载点创建成目录，导致无法写入 Cookie。
@@ -9,8 +9,11 @@
 #        docker compose -f docker/docker-compose.yml up -d --build
 #   3. 浏览器访问 http://localhost:5005
 #      首次会进入 /web-login 输入访问密码，默认密码为 netease-url
-#   4. 进入后可在 /login 扫码、手机验证码或导入 Cookie，并可分别保存主账号与子账号
-#      （主账号 cookie.txt，子账号 accounts/cookie_sub.txt；主账号无 VIP 时自动使用有 VIP 的子账号）
+#   4. 进入后可在 /login 扫码、手机验证码或导入 Cookie，保存到 1 个主账号或
+#      最多 5 个子账号（主账号 cookie.txt，子账号 accounts/cookie_sub_1.txt ~ cookie_sub_5.txt；
+#      旧版 accounts/cookie_sub.txt 会自动兼容迁移到子账号1）。
+#      主账号无 VIP 时自动切换到有 VIP 的子账号；首页「我的歌单」可只读同步账号歌单与头像。
+#   5. 下载文件统一保存在 /app/downloads/netease（宿主机 downloads/netease）。
 #
 # 环境变量说明（完整列表见文件末尾注释）：
 #   WEB_ACCESS_ENABLED   是否开启网页访问保护：1 开启 / 0 关闭（Docker 默认开启）
@@ -37,17 +40,18 @@ services:
       - "5005:5000"
 
     volumes:
-      # Cookie 文件：宿主机路径:容器内路径
+      # 主账号 Cookie：宿主机路径:容器内路径
       # 容器内必须固定为 /app/cookie.txt；默认使用项目根目录的 cookie.txt
       # 如需放到 NAS 指定目录，把左边路径改成自己的，例如：
       #   /vol1/1000/Docker/netease-url/cookie.txt:/app/cookie.txt
       - ../cookie.txt:/app/cookie.txt
 
-      # 子账号 Cookie 目录：保存 /login 中「子账号」的 Cookie（accounts/cookie_sub.txt）
+      # 子账号 Cookie 目录：保存 1~5 个子账号（accounts/cookie_sub_1.txt ~ cookie_sub_5.txt）
       # 容器内固定为 /app/accounts；目录不存在会自动创建
       - ../accounts:/app/accounts
 
-      # 下载目录：音乐文件保存位置，容器内固定为 /app/downloads
+      # 下载根目录：容器内固定为 /app/downloads
+      # 实际音乐文件保存到 /app/downloads/netease（对应宿主机 downloads/netease）
       # 默认使用项目根目录的 downloads 目录；也可以改成自己的 NAS 路径
       - ../downloads:/app/downloads
 
@@ -70,7 +74,7 @@ services:
 #     本地直接运行 python backend/main.py 时默认不开启。设为 0/false 可关闭。
 # - WEB_ACCESS_PASSWORD
 #     网页访问密码。未设置时默认使用 netease-url；只要设置了该变量，无论开关如何都会自动开启保护。
-#     修改后需要重新启动/重建容器（只改密码时重建容器即可）。
+#     修改后需要重新启动/重建容器（只改密码时执行 up -d 即可，无需 --build）。
 # - WEB_SECRET_KEY
 #     可选，Flask 会话（session）签名密钥。不设置时代码每次启动随机生成，
 #     因此重启容器后浏览器需要重新输入访问密码；设置固定值可保持重启前的验证状态。

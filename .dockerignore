@@ -1,0 +1,32 @@
+# Git / IDE / 本地环境
+.git
+.gitignore
+.gitattributes
+.idea
+.vscode
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+
+# 本地配置与登录凭证（运行时通过挂载卷注入，不打进镜像）
+.env
+cookie.txt
+cookie.txt.bak
+cookie.*.txt
+accounts
+
+# 下载文件、日志与临时文件
+downloads
+logs
+*.log
+*.tmp
+*.bak
+
+# 文档和截图不需要进入运行镜像
+README.md
+docs
+THIRD_PARTY_NOTICES.md
+LICENSE

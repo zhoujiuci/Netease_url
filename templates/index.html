@@ -412,6 +412,121 @@
         .swatch-vinyl { background: linear-gradient(135deg, #d3a26c 0 50%, #2a1d14 50% 100%); }
         .swatch-aurora { background: linear-gradient(135deg, #67e8f9 0 50%, #0b1a30 50% 100%); }
 
+        /* ============ 我的歌单与歌单分页 ============ */
+        .mylists-avatar-box {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--accent-grad);
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+        .mylists-avatar {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .mylists-avatar-fallback {
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        .mylists-group-title {
+            margin: 14px 0 6px;
+            font-size: .88rem;
+            font-weight: 700;
+            color: var(--text, #f2f3f5);
+        }
+        .mylist-item {
+            cursor: pointer;
+            transition: background .15s ease;
+        }
+        .mylist-item:hover { background: rgba(255, 66, 87, .08); }
+        .mylist-item .mylist-cover {
+            width: 46px;
+            height: 46px;
+            object-fit: cover;
+            border-radius: 6px;
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .mylist-item .mylist-main {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            flex: 1;
+        }
+        .mylist-item .mylist-text { min-width: 0; }
+        .mylist-item .mylist-name {
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+        .mylist-item .mylist-meta { font-size: .78rem; color: var(--muted, #8a929f); }
+        .playlist-pager {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 12px;
+            padding: 10px 14px;
+            border-radius: 12px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            box-shadow: var(--card-shadow);
+            color: var(--text);
+        }
+        .playlist-pager .pager-info {
+            font-size: .82rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .playlist-pager .pager-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .playlist-pager .pager-page-num {
+            font-size: .82rem;
+            color: var(--text);
+            min-width: 68px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .playlist-pager .pager-size-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: .8rem;
+            color: var(--text-muted);
+            margin: 0 0 0 4px;
+            white-space: nowrap;
+        }
+        .playlist-pager select,
+        .playlist-pager input {
+            background: var(--input-bg, rgba(255, 255, 255, 0.06));
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: .8rem;
+            outline: none;
+        }
+        .playlist-pager select option { background: #1b1d25; color: #f2f3f5; }
+        [data-theme="light-fresh"] .playlist-pager select option { background: #ffffff; color: #1d2129; }
+        .playlist-pager input[type="number"] { width: 76px; }
+        .playlist-pager .btn { margin-top: 0 !important; }
         /* ============ 卡片与列表 ============ */
         .card {
             background-color: var(--card-bg);
@@ -808,6 +923,7 @@
                 <button type="button" class="mode-tab" data-mode="playlist">歌单解析</button>
                 <button type="button" class="mode-tab" data-mode="album">专辑解析</button>
                 <button type="button" class="mode-tab" data-mode="download">音乐下载</button>
+                <button type="button" class="mode-tab" data-mode="mylists">我的歌单</button>
             </nav>
         </header>
         <div class="card shadow-sm">
@@ -819,6 +935,7 @@
                         <option value="playlist">歌单解析</option>
                         <option value="album">专辑解析</option>
                         <option value="download">音乐下载</option>
+                        <option value="mylists">我的歌单</option>
                     </select>
                     <div id="search-area">
                         <div class="mb-3">
@@ -905,6 +1022,23 @@
                             </div>
                         </div>
                     </div>
+                    <div id="mylists-area" style="display:none;">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-items-center" style="gap:10px; min-width:0;">
+                                <div class="mylists-avatar-box" id="mylists-avatar-box" aria-hidden="true">
+                                    <img id="mylists-avatar" class="mylists-avatar d-none" alt="我的头像" referrerpolicy="no-referrer">
+                                    <span id="mylists-avatar-fallback" class="mylists-avatar-fallback d-none">♪</span>
+                                </div>
+                                <div style="min-width:0;">
+                                    <div class="fw-bold">我的歌单</div>
+                                    <div class="text-muted small" id="mylists-account-info">登录后可同步网易云音乐账号中的歌单</div>
+                                </div>
+                            </div>
+                            <button type="button" id="mylists-refresh-btn" class="btn btn-sm btn-outline-primary" style="margin-top:0;">刷新同步</button>
+                        </div>
+                        <div id="mylists-status" class="text-muted small mb-2"></div>
+                        <div id="mylists-content"></div>
+                    </div>
                 </form>
             </div>
         </div>
@@ -979,6 +1113,27 @@
                 </div>
             </div>
             <ul class="list-group mt-3" id="playlist-tracks"></ul>
+            <div id="playlist-pager" class="playlist-pager d-none">
+                <div class="pager-info" id="playlist-page-info"></div>
+                <div class="pager-controls">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="playlist-prev-btn">上一页</button>
+                    <span class="pager-page-num" id="playlist-page-num"></span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="playlist-next-btn">下一页</button>
+                    <label class="pager-size-label">每页
+                        <select id="playlist-page-size">
+                            <option value="20" selected>20 条</option>
+                            <option value="50">50 条</option>
+                            <option value="100">100 条</option>
+                            <option value="200">200 条</option>
+                            <option value="500">500 条</option>
+                            <option value="custom">自定义</option>
+                        </select>
+                    </label>
+                    <span id="playlist-custom-size-wrap" class="d-none">
+                        <input type="number" id="playlist-custom-size" min="1" max="2000" step="1" value="30" title="自定义每页条数（1-2000）">
+                    </span>
+                </div>
+            </div>
         </div>
         <!-- 专辑解析结果 -->
         <div id="album-result" class="mt-4 d-none">
@@ -1025,6 +1180,14 @@
             let currentPlaylistId = '';
             let batchTaskId = null;
             let batchPollTimer = null;
+            let playlistTracks = [];
+            let playlistPage = 1;
+            let playlistPageSize = 20;
+            let mylistsLoading = false;
+
+            function respMsg(data) {
+                return (data && (data.message || (data.data && data.data.msg))) || '未知错误';
+            }
 
             // 主题皮肤切换
             const THEMES = ['netease-dark', 'light-fresh', 'vinyl-retro', 'aurora-blue'];
@@ -1221,60 +1384,48 @@
                 const mode = $(this).val();
                 $('.mode-tab').removeClass('is-active')
                     .filter('[data-mode="' + mode + '"]').addClass('is-active');
-                if ($(this).val() === 'search') {
+                $('#search-area').hide();
+                $('#parse-area').hide();
+                $('#playlist-area').hide();
+                $('#album-area').hide();
+                $('#download-area').hide();
+                $('#mylists-area').hide();
+                if (mode === 'search') {
                     $('#search-area').show();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
                     $('#song-info').addClass('d-none');
                     $('#playlist-result').addClass('d-none');
                     $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'parse') {
-                    $('#search-area').hide();
+                } else if (mode === 'parse') {
                     $('#parse-area').show();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
                     $('#search-result').addClass('d-none');
                     $('#playlist-result').addClass('d-none');
                     $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'playlist') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
+                } else if (mode === 'playlist') {
                     $('#playlist-area').show();
-                    $('#album-area').hide();
-                    $('#download-area').hide();
                     $('#search-result').addClass('d-none');
                     $('#song-info').addClass('d-none');
                     $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'album') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
+                } else if (mode === 'album') {
                     $('#album-area').show();
-                    $('#download-area').hide();
                     $('#search-result').addClass('d-none');
                     $('#song-info').addClass('d-none');
                     $('#playlist-result').addClass('d-none');
                     $('#album-result').addClass('d-none');
-                } else if ($(this).val() === 'download') {
-                    $('#search-area').hide();
-                    $('#parse-area').hide();
-                    $('#playlist-area').hide();
-                    $('#album-area').hide();
+                } else if (mode === 'download') {
                     $('#download-area').show();
                     $('#search-result').addClass('d-none');
                     $('#song-info').addClass('d-none');
                     $('#playlist-result').addClass('d-none');
                     $('#album-result').addClass('d-none');
-                } else {
-                    $('#album-area').hide();
-                    $('#download-area').hide();
+                } else if (mode === 'mylists') {
+                    $('#mylists-area').show();
+                    $('#search-result').addClass('d-none');
+                    $('#song-info').addClass('d-none');
+                    $('#playlist-result').addClass('d-none');
                     $('#album-result').addClass('d-none');
+                    loadMyPlaylists(true);
                 }
             });
-
             // 搜索功能
             $('#search-btn').on('click', function() {
                 const keywords = $('#search_keywords').val();
@@ -1376,21 +1527,200 @@
                 modal.show();
             });
 
-            // 歌单解析
-            $('#playlist-btn').on('click', function() {
-                let pid = $('#playlist_id').val().trim();
+            // ---------- 我的歌单（只读同步「我喜欢的」+ 账号歌单） ----------
+            function escHtml(v) {
+                return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+            }
+            function renderMylistItems(items) {
+                if (!items || !items.length) {
+                    return '<div class="text-muted small ps-1">暂无</div>';
+                }
+                let html = '';
+                items.forEach(function(pl) {
+                    const cover = pl.coverImgUrl || '';
+                    const count = pl.trackCount != null ? pl.trackCount : 0;
+                    const creator = pl.creator ? (' · ' + escHtml(pl.creator)) : '';
+                    html += '<div class="list-group-item mylist-item" data-id="' + escHtml(pl.id) + '" data-name="' + escHtml(pl.name) + '">' +
+                        '<div class="mylist-main">' +
+                        (cover ? '<img class="mylist-cover" src="' + escHtml(cover) + '" alt="cover" loading="lazy">' : '') +
+                        '<div class="mylist-text"><div class="mylist-name">' + escHtml(pl.name) + '</div>' +
+                        '<div class="mylist-meta">' + count + ' 首' + creator + '</div></div></div>' +
+                        '<span class="badge bg-secondary">查看</span></div>';
+                });
+                return html;
+            }
+            function setMylistsAvatar(url, nickname) {
+                const $img = $('#mylists-avatar');
+                const $fb = $('#mylists-avatar-fallback');
+                const fallbackChar = String(nickname || '♪').trim().charAt(0) || '♪';
+                url = String(url || '').trim();
+                if (url.indexOf('//') === 0) url = 'https:' + url;
+                else if (url.indexOf('http://') === 0) url = 'https://' + url.slice(7);
+                if (!url) {
+                    $img.off('error.mylistsAvatar').addClass('d-none').removeAttr('src');
+                    $fb.text(fallbackChar).removeClass('d-none');
+                    return;
+                }
+                $fb.addClass('d-none');
+                $img.off('error.mylistsAvatar').on('error.mylistsAvatar', function() {
+                    $(this).addClass('d-none');
+                    $fb.text(fallbackChar).removeClass('d-none');
+                }).attr('src', url).removeClass('d-none');
+            }
+            function renderMyPlaylists(data) {
+                data = data || {};
+                const infoEl = $('#mylists-account-info');
+                const contentEl = $('#mylists-content');
+                setMylistsAvatar(data.avatar_url || data.avatarUrl || '', data.nickname || '');
+                if (!data.logged_in) {
+                    infoEl.text('未登录网易云音乐账号');
+                    contentEl.html('<div class="alert alert-warning mb-0" style="margin-top:8px;">请先登录网易云音乐账号，再回到「我的歌单」刷新同步。<div class="mt-2"><a href="/login" class="btn btn-sm btn-primary" style="margin-top:0;">去登录</a></div></div>');
+                    return;
+                }
+                const slotText = data.slot_label ? (data.slot_label + ' · ') : '';
+                const nick = data.nickname || '';
+                let info = slotText + nick;
+                if (data.synced_at) info += (info ? ' · ' : '') + '上次同步：' + data.synced_at;
+                infoEl.text(info || '已登录');
+                const groups = [
+                    { title: '我喜欢的音乐', items: data.liked ? [data.liked] : [] },
+                    { title: '我创建的歌单', items: data.created || [] },
+                    { title: '我收藏的歌单', items: data.collected || [] }
+                ];
+                let html = '';
+                groups.forEach(function(g) {
+                    html += '<div class="mylists-group-title">' + g.title + '（' + g.items.length + '）</div>';
+                    html += '<div class="list-group">' + renderMylistItems(g.items) + '</div>';
+                });
+                contentEl.html(html);
+            }
+            function loadMyPlaylists(showLoading) {
+                if ($('#mode-select').val() !== 'mylists') return;
+                if (mylistsLoading) return;
+                mylistsLoading = true;
+                const $btn = $('#mylists-refresh-btn');
+                $btn.prop('disabled', true).text('同步中...');
+                if (showLoading !== false) {
+                    $('#mylists-status').text('正在只读同步网易云音乐「我喜欢的」和歌单列表...');
+                    setMylistsAvatar('', '');
+                }
+                $.getJSON('/api/netease/my/playlists').done(function(res) {
+                    if (res && res.success) {
+                        const data = res.data || {};
+                        if (data.logged_in) {
+                            $('#mylists-status').text('同步完成（只读展示，不会修改平台上的点赞/收藏）');
+                        } else {
+                            $('#mylists-status').text('');
+                        }
+                        renderMyPlaylists(data);
+                    } else {
+                        $('#mylists-status').text('');
+                        $('#mylists-content').html('<div class="alert alert-danger mb-0" style="margin-top:8px;">同步失败：' + escHtml(respMsg(res)) + '</div>');
+                    }
+                }).fail(function(xhr) {
+                    const err = (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.data && xhr.responseJSON.data.msg))) || '请求失败';
+                    $('#mylists-status').text('');
+                    $('#mylists-content').html('<div class="alert alert-danger mb-0" style="margin-top:8px;">同步失败：' + escHtml(err) + '</div>');
+                }).always(function() {
+                    mylistsLoading = false;
+                    $btn.prop('disabled', false).text('刷新同步');
+                });
+            }
+            $('#mylists-refresh-btn').on('click', function() {
+                loadMyPlaylists(true);
+            });
+            $(document).on('click', '.mylist-item', function() {
+                const id = String($(this).data('id') || '');
+                if (!id) return;
+                loadPlaylistDetail(id);
+                $('html,body').animate({ scrollTop: $('#playlist-result').offset().top }, 300);
+            });
+
+            // 歌单分页渲染
+            function clampPlaylistPageSize(n) {
+                n = parseInt(n, 10);
+                if (!isFinite(n) || n < 1) return 20;
+                return Math.min(2000, n);
+            }
+            function renderPlaylistPage() {
+                const total = playlistTracks.length;
+                const pager = $('#playlist-pager');
+                if (!total) {
+                    $('#playlist-tracks').empty();
+                    pager.addClass('d-none');
+                    return;
+                }
+                const totalPages = Math.max(1, Math.ceil(total / playlistPageSize));
+                if (playlistPage < 1) playlistPage = 1;
+                if (playlistPage > totalPages) playlistPage = totalPages;
+                const start = (playlistPage - 1) * playlistPageSize;
+                const end = Math.min(start + playlistPageSize, total);
+                $('#playlist-tracks').empty();
+                for (let i = start; i < end; i++) {
+                    const song = playlistTracks[i];
+                    const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
+                        <div class="track-info">
+                            <img src="${escHtml(song.picUrl || '')}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;">
+                            <div class="track-text">
+                                <strong class="playlist-title">${i + 1}. ${escHtml(song.name || '')}</strong> - <span>${escHtml(song.artists || '')}</span> <span class="text-muted">[${escHtml(song.album || '')}]</span>
+                            </div>
+                        </div>
+                        <div class="track-actions">
+                            <button class="btn btn-sm btn-outline-primary select-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">解析</button>
+                            <button class="btn btn-sm btn-success download-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">下载</button>
+                        </div>
+                    </li>`;
+                    $('#playlist-tracks').append(item);
+                }
+                $('#playlist-page-info').text('第 ' + (start + 1) + '–' + end + ' 首 / 共 ' + total + ' 首');
+                $('#playlist-page-num').text(playlistPage + ' / ' + totalPages + ' 页');
+                $('#playlist-prev-btn').prop('disabled', playlistPage <= 1);
+                $('#playlist-next-btn').prop('disabled', playlistPage >= totalPages);
+                pager.removeClass('d-none');
+            }
+            $('#playlist-prev-btn').on('click', function() {
+                if (playlistPage > 1) { playlistPage -= 1; renderPlaylistPage(); }
+            });
+            $('#playlist-next-btn').on('click', function() {
+                const totalPages = Math.max(1, Math.ceil(playlistTracks.length / playlistPageSize));
+                if (playlistPage < totalPages) { playlistPage += 1; renderPlaylistPage(); }
+            });
+            $('#playlist-page-size').on('change', function() {
+                const val = $(this).val();
+                if (val === 'custom') {
+                    $('#playlist-custom-size-wrap').removeClass('d-none');
+                    playlistPageSize = clampPlaylistPageSize($('#playlist-custom-size').val());
+                    $('#playlist-custom-size').val(playlistPageSize);
+                } else {
+                    $('#playlist-custom-size-wrap').addClass('d-none');
+                    playlistPageSize = clampPlaylistPageSize(val);
+                }
+                playlistPage = 1;
+                if (playlistTracks.length) renderPlaylistPage();
+            });
+            $('#playlist-custom-size').on('change', function() {
+                const n = clampPlaylistPageSize($(this).val());
+                $(this).val(n);
+                if ($('#playlist-page-size').val() === 'custom') {
+                    playlistPageSize = n;
+                    playlistPage = 1;
+                    if (playlistTracks.length) renderPlaylistPage();
+                }
+            });
+
+            // 歌单解析（歌单解析页与「我的歌单」点击歌单共用）
+            function loadPlaylistDetail(pid) {
                 if (!pid) {
                     alert('请输入歌单ID或链接');
                     return;
                 }
-                // 支持直接粘贴歌单链接
-                const idMatch = pid.match(/playlist\?id=(\d+)/);
-                if (idMatch) pid = idMatch[1];
                 currentPlaylistId = pid;
                 clearTimeout(batchPollTimer);
                 batchTaskId = null;
                 $('#batch-progress-box').addClass('d-none');
                 $('#batch-download-btn').prop('disabled', false).text('一键下载歌单');
+                $('#batch-download-btn').show();
+                $('#batch-quality').show();
                 $('#batch-errors').empty();
                 $.get('/Playlist', { id: pid }, function(data) {
                     if (data.status === 200) {
@@ -1400,30 +1730,44 @@
                         $('#playlist-creator').text('by ' + pl.creator);
                         $('#playlist-desc').text(pl.description || '');
                         $('#playlist-count').text(pl.trackCount);
-                        $('#playlist-tracks').empty();
-                        pl.tracks.forEach(function(song, idx) {
-                            const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
-                                <div class="track-info">
-                                    <img src="${song.picUrl}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;">
-                                    <div class="track-text">
-                                        <strong class="playlist-title">${idx+1}. ${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
-                                    </div>
-                                </div>
-                                <div class="track-actions">
-                                    <button class="btn btn-sm btn-outline-primary select-song" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                    <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
-                                </div>
-                            </li>`;
-                            $('#playlist-tracks').append(item);
-                        });
+                        playlistTracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+                        playlistPage = 1;
+                        renderPlaylistPage();
                         $('#playlist-result').removeClass('d-none');
                     } else {
+                        playlistTracks = [];
+                        $('#playlist-cover').attr('src', '');
+                        $('#playlist-name').text('解析失败');
+                        $('#playlist-creator').text('');
+                        $('#playlist-desc').text('');
+                        $('#playlist-count').text('0');
+                        $('#playlist-pager').addClass('d-none');
                         $('#playlist-result').removeClass('d-none');
-                        $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：'+data.data.msg+'</li>');
+                        $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + respMsg(data) + '</li>');
                     }
-                }, 'json');
+                }, 'json').fail(function(xhr) {
+                    playlistTracks = [];
+                    const err = (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.data && xhr.responseJSON.data.msg))) || '请求失败';
+                    $('#playlist-cover').attr('src', '');
+                    $('#playlist-name').text('解析失败');
+                    $('#playlist-creator').text('');
+                    $('#playlist-desc').text('');
+                    $('#playlist-count').text('0');
+                    $('#playlist-pager').addClass('d-none');
+                    $('#playlist-result').removeClass('d-none');
+                    $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + err + '</li>');
+                });
+            }
+            $('#playlist-btn').on('click', function() {
+                let pid = $('#playlist_id').val().trim();
+                if (!pid) {
+                    alert('请输入歌单ID或链接');
+                    return;
+                }
+                const idMatch = pid.match(/playlist\?id=(\d+)/);
+                if (idMatch) pid = idMatch[1];
+                loadPlaylistDetail(pid);
             });
-
             // 专辑解析
             $(document).on('click', '#album-btn', function() {
                 let aid = $('#album_id').val().trim();

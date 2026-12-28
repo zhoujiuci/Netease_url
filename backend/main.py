@@ -17,6 +17,7 @@ import time
 import base64
 import io
 import re
+import requests
 import traceback
 import threading
 import uuid
@@ -96,13 +97,21 @@ class MusicAPIService:
         self.config = config
         self.logger = self._setup_logger()
         self.netease_api = NeteaseAPI()
-        self.downloader = MusicDownloader()
 
-        # 创建下载目录
+        # 下载目录：downloads/netease（单音源也按音源分目录，便于与多音源版本保持一致）
         self.downloads_path = Path(config.downloads_dir)
-        self.downloads_path.mkdir(exist_ok=True)
+        self.downloads_path.mkdir(parents=True, exist_ok=True)
+        self.netease_downloads_path = self.downloads_path / 'netease'
+        self.netease_downloads_path.mkdir(parents=True, exist_ok=True)
+        self.downloader = MusicDownloader(download_dir=str(self.netease_downloads_path))
 
-        self.logger.info(f"音乐API服务初始化完成，下载目录: {self.downloads_path.absolute()}")
+        self.logger.info(f"音乐API服务初始化完成，下载目录: {self.downloads_path.absolute()} (网易云: {self.netease_downloads_path.name})")
+
+    def get_download_dir(self, source: str = 'netease') -> Path:
+        """获取网易云下载目录：downloads/netease"""
+        path = self.netease_downloads_path
+        path.mkdir(parents=True, exist_ok=True)
+        return path
     
     def _setup_logger(self) -> logging.Logger:
         """设置日志记录器"""
@@ -476,11 +485,41 @@ def login_page() -> str:
 
 COOKIE_FILE = BASE_DIR / 'cookie.txt'
 ACCOUNTS_DIR = BASE_DIR / 'accounts'
-COOKIE_SUB_FILE = ACCOUNTS_DIR / 'cookie_sub.txt'
-ACCOUNT_SLOTS = {
+COOKIE_SUB_LEGACY_FILE = ACCOUNTS_DIR / 'cookie_sub.txt'
+MAX_SUB_ACCOUNTS = 5
+SUB_SLOTS = [f'sub{i}' for i in range(1, MAX_SUB_ACCOUNTS + 1)]
+ACCOUNT_SLOTS: Dict[str, Dict[str, Any]] = {
     'main': {'label': '主账号', 'path': COOKIE_FILE, 'relative_path': 'cookie.txt'},
-    'sub': {'label': '子账号', 'path': COOKIE_SUB_FILE, 'relative_path': 'accounts/cookie_sub.txt'},
 }
+for _sub_index in range(1, MAX_SUB_ACCOUNTS + 1):
+    _sub_key = f'sub{_sub_index}'
+    ACCOUNT_SLOTS[_sub_key] = {
+        'label': f'子账号{_sub_index}',
+        'path': ACCOUNTS_DIR / f'cookie_sub_{_sub_index}.txt',
+        'relative_path': f'accounts/cookie_sub_{_sub_index}.txt',
+    }
+ACCOUNT_SLOT_ORDER = ['main'] + SUB_SLOTS
+
+
+def _migrate_legacy_sub_cookie() -> None:
+    """把旧版单子账号 accounts/cookie_sub.txt 迁移为子账号1（保留旧文件不删除）"""
+    try:
+        if not COOKIE_SUB_LEGACY_FILE.exists():
+            return
+        legacy_cookies = load_cookies(str(COOKIE_SUB_LEGACY_FILE))
+        if not legacy_cookies.get('MUSIC_U'):
+            return
+        target = ACCOUNT_SLOTS['sub1']['path']
+        existing_cookies = load_cookies(str(target)) if target.exists() else {}
+        if not existing_cookies.get('MUSIC_U'):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(COOKIE_SUB_LEGACY_FILE.read_text(encoding='utf-8'), encoding='utf-8')
+    except Exception as _e:
+        logger.warning(f"迁移旧子账号 Cookie 失败: {_e}")
+
+
+_migrate_legacy_sub_cookie()
+
 ACCOUNT_CACHE_TTL = 300
 account_status_cache: Dict[str, Dict[str, Any]] = {}
 account_status_lock = threading.Lock()
@@ -491,8 +530,10 @@ SMS_COOLDOWN_SECONDS = 60
 
 
 def _normalize_slot(slot: Any) -> str:
-    """规范化账号槽位：main（主账号）或 sub（子账号）"""
+    """规范化账号槽位：main（主账号）或 sub1 ~ sub5（子账号）"""
     value = str(slot or 'main').strip().lower()
+    if value == 'sub':
+        value = 'sub1'
     return value if value in ACCOUNT_SLOTS else 'main'
 
 
@@ -602,33 +643,40 @@ def _get_account_status(slot: Any, refresh: bool = False) -> Dict[str, Any]:
 
 
 def _select_active_account(accounts: Dict[str, Dict[str, Any]]) -> Tuple[Optional[str], str]:
-    """选择当前生效账号：主账号有 VIP 用主账号，否则子账号有 VIP 用子账号，都没有则用主账号。"""
+    """选择当前生效账号：主账号有 VIP 用主账号，否则任选有 VIP 的子账号，都没有则优先主账号。"""
     main = accounts.get('main') or {}
-    sub = accounts.get('sub') or {}
     main_logged = bool(main.get('logged_in'))
-    sub_logged = bool(sub.get('logged_in'))
     main_vip = main.get('is_vip') is True
-    sub_vip = sub.get('is_vip') is True
 
     if main_logged and main_vip:
         return 'main', 'main_vip'
-    if sub_logged and sub_vip and (not main_logged or main.get('is_vip') is False):
-        return 'sub', 'sub_vip_fallback' if main_logged else 'sub_vip'
+
+    sub_vip_slot = next(
+        (s for s in SUB_SLOTS if accounts.get(s, {}).get('logged_in') and accounts[s].get('is_vip') is True),
+        None,
+    )
+    if sub_vip_slot and (not main_logged or main.get('is_vip') is False):
+        return sub_vip_slot, 'sub_vip_fallback' if main_logged else 'sub_vip'
+
     if main_logged:
-        if sub_logged and main.get('is_vip') is False and sub.get('is_vip') is False:
+        sub_logged = any(accounts.get(s, {}).get('logged_in') for s in SUB_SLOTS)
+        if sub_logged and main.get('is_vip') is False:
             return 'main', 'both_no_vip'
         return 'main', 'main'
-    if sub_logged:
-        return 'sub', 'sub'
+
+    first_sub_logged = next((s for s in SUB_SLOTS if accounts.get(s, {}).get('logged_in')), None)
+    if first_sub_logged:
+        return first_sub_logged, 'sub'
     return None, 'none'
 
 
 def _get_accounts_status(refresh: bool = False) -> Dict[str, Any]:
-    accounts = {slot: _get_account_status(slot, refresh) for slot in ('main', 'sub')}
+    accounts = {slot: _get_account_status(slot, refresh) for slot in ACCOUNT_SLOT_ORDER}
     active_slot, active_reason = _select_active_account(accounts)
     for slot in accounts:
         accounts[slot]['effective'] = slot == active_slot
     any_vip = any(a.get('logged_in') and a.get('is_vip') is True for a in accounts.values())
+    sub_count = sum(1 for s in SUB_SLOTS if accounts[s].get('has_cookie'))
     return {
         'logged_in': bool(active_slot),
         'active_slot': active_slot,
@@ -636,6 +684,9 @@ def _get_accounts_status(refresh: bool = False) -> Dict[str, Any]:
         'active_reason': active_reason,
         'any_vip': any_vip,
         'both_no_vip': active_reason == 'both_no_vip',
+        'max_sub_accounts': MAX_SUB_ACCOUNTS,
+        'sub_count': sub_count,
+        'can_add_sub': sub_count < MAX_SUB_ACCOUNTS,
         'accounts': accounts,
     }
 
@@ -1161,7 +1212,7 @@ def start_playlist_download():
                 'current': '',
                 'errors': [],
                 'message': '正在获取歌单信息...',
-                'downloads_dir': str(api_service.downloads_path.absolute()),
+                'downloads_dir': str(api_service.get_download_dir().absolute()),
                 'created_at': time.time(),
                 'updated_at': time.time(),
                 'finished_at': None,
@@ -1213,6 +1264,90 @@ def cancel_playlist_download():
         snapshot = _task_snapshot(task)
     return APIResponse.success(snapshot, "已发送取消请求")
 
+
+@app.route('/api/netease/my/playlists', methods=['GET'])
+def netease_my_playlists():
+    """只读获取网易云当前生效账号的我喜欢的音乐、创建/收藏的歌单"""
+    try:
+        account_info = fetch_account_info(api_service._get_cookies())
+        if not account_info.get('account_valid'):
+            return APIResponse.success({
+                'logged_in': False,
+                'nickname': '',
+                'avatar_url': '',
+                'userId': '',
+                'liked': None,
+                'created': [],
+                'collected': [],
+                'message': '未登录网易云音乐账号',
+            }, '未登录')
+        uid = str(account_info.get('userId') or '')
+        nickname = str(account_info.get('nickname') or '')
+        avatar_url = str(account_info.get('avatarUrl') or '')
+        if not uid:
+            return APIResponse.error("未获取到网易云账号 ID", 502)
+        cookies = api_service._get_cookies()
+        headers = {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+            'Referer': 'https://music.163.com/',
+        }
+        resp = requests.get(
+            'https://music.163.com/api/user/playlist',
+            params={'uid': uid, 'offset': 0, 'limit': 1000, 'includeVideo': 'true', 'timestamp': int(time.time() * 1000)},
+            headers=headers,
+            cookies=cookies,
+            timeout=15,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        if int(payload.get('code', 0)) != 200:
+            return APIResponse.error(f"获取网易云歌单失败: {payload.get('message') or payload.get('code')}", 502)
+
+        liked = None
+        created = []
+        collected = []
+        for pl in payload.get('playlist') or []:
+            pl_id = str(pl.get('id') or '')
+            if not pl_id:
+                continue
+            creator = pl.get('creator') or {}
+            creator_id = str(creator.get('userId') or '')
+            special_type = int(pl.get('specialType') or 0)
+            item = {
+                'id': pl_id,
+                'name': pl.get('name') or '',
+                'coverImgUrl': pl.get('coverImgUrl') or pl.get('picUrl') or '',
+                'description': pl.get('description') or '',
+                'trackCount': int(pl.get('trackCount') or 0),
+                'creator': creator.get('nickname') or '',
+                'category': 'created',
+                'source': 'netease',
+            }
+            if special_type == 5:
+                item['category'] = 'liked'
+                item['name'] = pl.get('name') or '我喜欢的音乐'
+                liked = item
+            elif creator_id == uid:
+                created.append(item)
+            else:
+                item['category'] = 'collected'
+                collected.append(item)
+        status = _get_accounts_status()
+        return APIResponse.success({
+            'logged_in': True,
+            'slot': status.get('active_slot'),
+            'slot_label': status.get('active_label'),
+            'nickname': nickname,
+            'avatar_url': avatar_url,
+            'userId': uid,
+            'liked': liked,
+            'created': created,
+            'collected': collected,
+            'synced_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+        }, '同步网易云歌单成功')
+    except Exception as e:
+        api_service.logger.error(f"获取网易云我的歌单失败: {e}\n{traceback.format_exc()}")
+        return APIResponse.error(f"获取网易云我的歌单失败: {e}", 502)
 
 @app.route('/album', methods=['GET', 'POST'])
 @app.route('/Album', methods=['GET', 'POST'])  # 向后兼容
@@ -1384,10 +1519,11 @@ def api_info():
                 '/api/login/status': 'GET - 查询当前账号登录状态',
                 '/api/accounts/status': 'GET - 查询主账号/子账号状态与 VIP',
                 '/api/login/qr': 'GET/POST - 生成扫码登录二维码',
-                '/api/login/qr/status': 'GET - 轮询扫码状态并保存 Cookie（可传 slot=main/sub）',
-                '/api/login/cookie': 'POST - 手动导入 Cookie 并写入对应账号（可传 slot=main/sub）',
+                '/api/login/qr/status': 'GET - 轮询扫码状态并保存 Cookie（可传 slot=main/sub1~sub5）',
+                '/api/login/cookie': 'POST - 手动导入 Cookie 并写入对应账号（可传 slot=main/sub1~sub5）',
                 '/api/login/captcha/sent': 'POST - 发送手机登录验证码',
-                '/api/login/cellphone': 'POST - 手机号验证码登录并写入对应账号（可传 slot=main/sub）',
+                '/api/login/cellphone': 'POST - 手机号验证码登录并写入对应账号（可传 slot=main/sub1~sub5）',
+                '/api/netease/my/playlists': 'GET - 只读同步当前账号我喜欢的音乐与创建/收藏歌单',
                 '/api/info': 'GET - API信息'
             },
             'supported_qualities': [
@@ -1395,7 +1531,7 @@ def api_info():
                 'hires', 'sky', 'jyeffect', 'jymaster', 'vivid', 'dolby'
             ],
             'config': {
-                'downloads_dir': str(api_service.downloads_path.absolute()),
+                'downloads_dir': str(api_service.get_download_dir().absolute()),
                 'max_file_size': f"{config.max_file_size // (1024*1024)}MB",
                 'request_timeout': f"{config.request_timeout}s"
             }
