@@ -7,7 +7,7 @@
     <link href="../static/bootstrap.min.css" rel="stylesheet">
     <script>
         (function () {
-            var themes = ['netease-dark', 'light-fresh', 'vinyl-retro'];
+            var themes = ['netease-dark', 'light-fresh', 'vinyl-retro', 'aurora-blue'];
             var saved = 'netease-dark';
             try { saved = localStorage.getItem('netease_theme') || 'netease-dark'; } catch (e) {}
             if (themes.indexOf(saved) === -1) saved = 'netease-dark';
@@ -93,6 +93,33 @@
             --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
             --logo-radius: 50%;
             --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b7a58b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+        html[data-theme="aurora-blue"] {
+            --bg: #081120;
+            --bg-decor:
+                radial-gradient(900px 540px at 86% -14%, rgba(56, 189, 248, 0.30), transparent 62%),
+                radial-gradient(780px 480px at -8% 106%, rgba(99, 102, 241, 0.24), transparent 60%),
+                radial-gradient(520px 360px at 46% 44%, rgba(45, 212, 191, 0.09), transparent 72%),
+                linear-gradient(180deg, #0b162b 0%, #060b16 100%);
+            --text: #edf7ff;
+            --text-muted: #8fa6c4;
+            --placeholder: #627999;
+            --card-bg: rgba(14, 28, 49, 0.88);
+            --card-border: rgba(125, 211, 252, 0.14);
+            --card-shadow: 0 20px 54px rgba(1, 8, 22, 0.55);
+            --surface-2: rgba(125, 211, 252, 0.06);
+            --input-bg: rgba(125, 211, 252, 0.06);
+            --input-border: rgba(125, 211, 252, 0.16);
+            --option-bg: #0f223c;
+            --accent: #38bdf8;
+            --accent-2: #67e8f9;
+            --accent-grad: linear-gradient(135deg, #22d3ee 0%, #3b82f6 55%, #6366f1 100%);
+            --accent-glow: rgba(56, 189, 248, 0.35);
+            --card-radius: 16px;
+            --font-heading: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --logo-radius: 14px;
+            --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238fa6c4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
         }
 
         html { scroll-behavior: smooth; }
@@ -553,6 +580,7 @@
                     <button type="button" class="skin-btn is-active" data-theme="netease-dark">深色网易红</button>
                     <button type="button" class="skin-btn" data-theme="light-fresh">浅色清爽</button>
                     <button type="button" class="skin-btn" data-theme="vinyl-retro">黑胶复古</button>
+                    <button type="button" class="skin-btn" data-theme="aurora-blue">极光蓝</button>
                 </div>
                 <a class="back-link" href="/">← 返回主页</a>
             </div>
@@ -661,7 +689,7 @@
 
     <script>
         (function () {
-            var THEMES = ['netease-dark', 'light-fresh', 'vinyl-retro'];
+            var THEMES = ['netease-dark', 'light-fresh', 'vinyl-retro', 'aurora-blue'];
             var skinBar = document.getElementById('skin-bar');
 
             function applyTheme(theme) {
