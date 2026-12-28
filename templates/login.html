@@ -256,18 +256,38 @@
             font-size: .82rem;
             margin-bottom: 14px;
         }
-        .account-bar {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-            padding: 9px 12px;
-            border-radius: 10px;
+        .account-area { margin-bottom: 16px; }
+        .account-cards {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .account-card {
+            padding: 11px 12px;
+            border-radius: 12px;
             background: var(--surface-2);
             border: 1px solid var(--card-border);
-            font-size: .8rem;
-            color: var(--text-muted);
-            margin-bottom: 16px;
+            cursor: pointer;
+            transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
+        }
+        .account-card:hover { border-color: var(--accent-border); }
+        .account-card.is-target {
+            border-color: var(--accent-border);
+            box-shadow: 0 0 0 2px var(--accent-glow);
+        }
+        .account-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .account-name {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: .84rem;
+            font-weight: 600;
+            color: var(--text);
         }
         .status-dot {
             width: 8px;
@@ -280,16 +300,126 @@
             background: #35c878;
             box-shadow: 0 0 0 3px rgba(53, 200, 120, 0.18);
         }
+        .vip-badge {
+            font-size: .68rem;
+            padding: 3px 8px;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        .vip-badge.is-vip {
+            color: #f5c451;
+            border-color: rgba(245, 196, 81, 0.45);
+            background: rgba(245, 196, 81, 0.12);
+            font-weight: 600;
+        }
+        .vip-badge.is-normal { color: var(--text-muted); }
+        .vip-badge.is-error { color: #ff7b86; border-color: rgba(255, 123, 134, 0.4); }
+        .account-nick {
+            font-size: .82rem;
+            color: var(--text);
+            margin-top: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .vip-expire {
+            display: none;
+            font-size: .69rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+            line-height: 1.4;
+        }
+        .vip-expire.is-show { display: block; }
+        .vip-expire.is-active { color: #f5c451; }
+        .vip-expire.is-expired { color: #ff7b86; }
+        .account-foot {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+        .account-meta {
+            flex: 1;
+            min-width: 0;
+            font-size: .68rem;
+            color: var(--text-muted);
+            line-height: 1.45;
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+        .account-meta .meta-file {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .account-meta .meta-time { white-space: nowrap; opacity: .85; }
+        .effective-tag {
+            font-size: .62rem;
+            padding: 2px 6px;
+            border-radius: 999px;
+            background: rgba(53, 200, 120, 0.14);
+            border: 1px solid rgba(53, 200, 120, 0.4);
+            color: #35c878;
+            font-weight: 600;
+            white-space: nowrap;
+        }
         .link-btn {
-            margin-left: auto;
             border: 0;
             background: transparent;
             color: var(--accent-2);
-            font-size: .78rem;
+            font-size: .72rem;
             padding: 0;
             cursor: pointer;
+            flex-shrink: 0;
         }
         .link-btn:hover { text-decoration: underline; }
+        .account-tip {
+            margin-top: 8px;
+            font-size: .74rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+        .account-tip.is-warn { color: #f0b84b; }
+        .account-tip.is-ok { color: #35c878; }
+        [data-theme="light-fresh"] .account-tip.is-ok,
+        [data-theme="light-fresh"] .effective-tag { color: #0d8a4f; }
+        [data-theme="light-fresh"] .effective-tag {
+            background: rgba(13, 138, 79, 0.10);
+            border-color: rgba(13, 138, 79, 0.35);
+        }
+        [data-theme="light-fresh"] .account-tip.is-warn { color: #a3690a; }
+        [data-theme="light-fresh"] .vip-expire.is-active { color: #a87700; }
+        [data-theme="light-fresh"] .vip-expire.is-expired { color: #c0392b; }
+        .login-target {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: .78rem;
+            color: var(--text-muted);
+        }
+        .target-btn {
+            border: 1px solid var(--card-border);
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: .76rem;
+            cursor: pointer;
+            transition: all .18s ease;
+        }
+        .target-btn:hover { color: var(--text); background: var(--input-bg); }
+        .target-btn.is-active {
+            border-color: transparent;
+            background: var(--accent-grad);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 3px 10px var(--accent-glow);
+        }
 
         .method-tabs {
             display: flex;
@@ -363,6 +493,55 @@
         #cookie-mode { margin-bottom: 14px; }
         #cookie-input { margin-bottom: 16px; }
 
+        .qr-valid {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 20px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(53, 200, 120, 0.14), rgba(53, 200, 120, 0.04));
+            border: 1px solid rgba(53, 200, 120, 0.3);
+        }
+        .qr-valid-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4ee08e 0%, #22a862 100%);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 8px 20px rgba(53, 200, 120, 0.28);
+        }
+        .qr-valid-body { flex: 1; min-width: 0; }
+        .qr-valid-title {
+            font-size: .98rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        .qr-valid-desc {
+            font-size: .82rem;
+            color: #35c878;
+            line-height: 1.55;
+            word-break: break-word;
+        }
+        .qr-valid-hint {
+            font-size: .76rem;
+            color: var(--text-muted);
+            line-height: 1.55;
+            margin-top: 6px;
+        }
+        .qr-valid-btn {
+            margin-top: 12px;
+            padding: 7px 14px;
+            font-size: .78rem;
+            border-radius: 999px;
+        }
+        [data-theme="light-fresh"] .qr-valid-desc { color: #0d8a4f; }
         .qr-layout {
             display: flex;
             align-items: center;
@@ -589,42 +768,62 @@
         <main class="login-card">
             <div class="card-head">
                 <h2>网易云音乐登录</h2>
-                <div class="card-sub">三种方式任选其一，登录成功后 Cookie 会自动写入项目根目录的 <code>cookie.txt</code></div>
+                <div class="card-sub">三种方式任选其一，登录成功后 Cookie 会自动写入对应账号：主账号 <code>cookie.txt</code>，子账号 <code>accounts/cookie_sub.txt</code></div>
             </div>
 
-            <div class="account-bar">
-                <span class="status-dot" id="status-dot"></span>
-                <span id="login-status-text">正在检查登录状态...</span>
-                <button type="button" class="link-btn" id="logout-btn" style="display:none;">清除登录</button>
+            <div class="account-area">
+                <div class="account-cards">
+                    <div class="account-card is-target" id="account-card-main" data-slot="main" title="点击设为本次登录保存的账号">
+                        <div class="account-head">
+                            <span class="account-name"><span class="status-dot" id="status-dot-main"></span>主账号<span class="effective-tag" id="effective-main" style="display:none;">生效中</span></span>
+                            <span class="vip-badge" id="vip-main">未登录</span>
+                        </div>
+                        <div class="account-nick" id="nick-main">未登录</div>
+                        <div class="vip-expire" id="expire-main"></div>
+                        <div class="account-foot">
+                            <span class="account-meta" id="meta-main">cookie.txt</span>
+                            <button type="button" class="link-btn account-clear" id="clear-main" data-slot="main" style="display:none;">清除</button>
+                        </div>
+                    </div>
+                    <div class="account-card" id="account-card-sub" data-slot="sub" title="点击设为本次登录保存的账号">
+                        <div class="account-head">
+                            <span class="account-name"><span class="status-dot" id="status-dot-sub"></span>子账号<span class="effective-tag" id="effective-sub" style="display:none;">生效中</span></span>
+                            <span class="vip-badge" id="vip-sub">未登录</span>
+                        </div>
+                        <div class="account-nick" id="nick-sub">未登录</div>
+                        <div class="vip-expire" id="expire-sub"></div>
+                        <div class="account-foot">
+                            <span class="account-meta" id="meta-sub">accounts/cookie_sub.txt</span>
+                            <button type="button" class="link-btn account-clear" id="clear-sub" data-slot="sub" style="display:none;">清除</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="account-tip" id="account-tip">主账号没有 VIP 时会自动切换到有 VIP 的子账号</div>
+                <div class="login-target" id="login-target">
+                    <span>本次登录保存到：</span>
+                    <button type="button" class="target-btn is-active" data-slot="main">主账号</button>
+                    <button type="button" class="target-btn" data-slot="sub">子账号</button>
+                </div>
             </div>
 
             <div class="method-tabs" id="method-tabs" role="tablist" aria-label="登录方式">
-                <button type="button" class="method-tab is-active" data-panel="cookie">Cookie 导入</button>
-                <button type="button" class="method-tab" data-panel="qr">二维码扫码</button>
+                <button type="button" class="method-tab is-active" data-panel="qr">二维码扫码</button>
+                <button type="button" class="method-tab" data-panel="cookie">Cookie 导入</button>
                 <button type="button" class="method-tab" data-panel="phone">手机验证码</button>
             </div>
 
-            <!-- Cookie 导入 -->
-            <section class="method-panel" id="panel-cookie">
-                <label class="form-label-custom" for="cookie-mode">Cookie 格式</label>
-                <select id="cookie-mode" class="input-custom">
-                    <option value="auto">自动识别</option>
-                    <option value="full">完整 Cookie</option>
-                    <option value="music_u">仅 MUSIC_U</option>
-                </select>
-
-                <label class="form-label-custom" for="cookie-input">Cookie 内容</label>
-                <textarea id="cookie-input" class="input-custom cookie-textarea" spellcheck="false"
-                    placeholder="粘贴完整 Cookie，例如：MUSIC_U=xxxx; __csrf=xxxx; &#10;或直接粘贴 MUSIC_U 的值"></textarea>
-
-                <button type="button" class="btn-accent" id="cookie-import-btn">验证并导入</button>
-                <div class="panel-msg" id="cookie-msg"></div>
-                <div class="hint">支持自动识别「完整 Cookie」和「仅 MUSIC_U 值」，导入后会覆盖现有 cookie.txt；Cookie 只保存在本机项目中，不会上传到其他地方。</div>
-            </section>
-
             <!-- 二维码扫码 -->
-            <section class="method-panel d-none" id="panel-qr">
-                <div class="qr-layout">
+            <section class="method-panel" id="panel-qr">
+                <div class="qr-valid d-none" id="qr-valid">
+                    <div class="qr-valid-icon">✓</div>
+                    <div class="qr-valid-body">
+                        <div class="qr-valid-title">账号有效，无需扫码</div>
+                        <div class="qr-valid-desc" id="qr-valid-desc">当前生效账号有效，可直接返回主页使用。</div>
+                        <div class="qr-valid-hint">如需切换或重新登录，请在上方选择「本次登录保存到」的账号，再点击下方按钮获取二维码。</div>
+                        <button type="button" class="btn-ghost qr-valid-btn" id="qr-show-btn">仍要扫码登录其他账号</button>
+                    </div>
+                </div>
+                <div class="qr-layout" id="qr-layout">
                     <div class="qr-panel">
                         <div class="qr-box">
                             <div class="qr-placeholder" id="qr-placeholder">
@@ -643,12 +842,30 @@
                         <ol class="steps">
                             <li>打开手机上的网易云音乐 App。</li>
                             <li>点击左上角菜单，选择「扫一扫」扫描二维码。</li>
-                            <li>在手机上确认登录，Cookie 会自动保存。</li>
+                            <li>在手机上确认登录，Cookie 会自动保存到当前选择的账号。</li>
                         </ol>
                         <button type="button" class="btn-ghost w-100" id="refresh-btn">刷新二维码</button>
                         <div class="panel-msg" id="qr-msg"></div>
                     </div>
                 </div>
+            </section>
+
+            <!-- Cookie 导入 -->
+            <section class="method-panel d-none" id="panel-cookie">
+                <label class="form-label-custom" for="cookie-mode">Cookie 格式</label>
+                <select id="cookie-mode" class="input-custom">
+                    <option value="auto">自动识别</option>
+                    <option value="full">完整 Cookie</option>
+                    <option value="music_u">仅 MUSIC_U</option>
+                </select>
+
+                <label class="form-label-custom" for="cookie-input">Cookie 内容</label>
+                <textarea id="cookie-input" class="input-custom cookie-textarea" spellcheck="false"
+                    placeholder="粘贴完整 Cookie，例如：MUSIC_U=xxxx; __csrf=xxxx; &#10;或直接粘贴 MUSIC_U 的值"></textarea>
+
+                <button type="button" class="btn-accent" id="cookie-import-btn">验证并导入</button>
+                <div class="panel-msg" id="cookie-msg"></div>
+                <div class="hint">支持自动识别「完整 Cookie」和「仅 MUSIC_U 值」，导入后会覆盖当前选择账号的 Cookie；Cookie 只保存在本机项目中，不会上传到其他地方。</div>
             </section>
 
             <!-- 手机验证码登录 -->
@@ -673,7 +890,7 @@
 
                 <button type="button" class="btn-accent" id="phone-login-btn">验证码登录</button>
                 <div class="panel-msg" id="phone-msg"></div>
-                <div class="hint">验证码会发送到你的手机，登录成功后 Cookie 会自动写入 cookie.txt；同一手机号 60 秒内只能发送一次。</div>
+                <div class="hint">验证码会发送到你的手机，登录成功后 Cookie 会自动写入当前选择的账号；同一手机号 60 秒内只能发送一次。</div>
             </section>
 
             <div class="card-bottom">
@@ -710,10 +927,19 @@
             function $(id) { return document.getElementById(id); }
 
             var loggedIn = false;
+            var currentSlot = 'main';
+            var SLOT_LABELS = { main: '主账号', sub: '子账号' };
+            var SLOT_FILES = { main: 'cookie.txt', sub: 'accounts/cookie_sub.txt' };
             var qrKey = null;
+            var qrSlot = 'main';
             var qrPollTimer = null;
             var qrBusy = false;
             var qrLoaded = false;
+            var qrLoading = false;
+            var qrFetchId = 0;
+            var qrForced = false;
+            var accountStatus = null;
+            var statusLoaded = false;
             var smsTimer = null;
 
             var qrImage = $('qr-image');
@@ -722,9 +948,41 @@
             var qrStatus = $('qr-status');
             var qrMsg = $('qr-msg');
             var refreshBtn = $('refresh-btn');
-            var statusDot = $('status-dot');
-            var loginStatusText = $('login-status-text');
-            var logoutBtn = $('logout-btn');
+            var qrValid = $('qr-valid');
+            var qrLayout = $('qr-layout');
+            var qrValidDesc = $('qr-valid-desc');
+            var qrShowBtn = $('qr-show-btn');
+
+            function slotLabel(slot) { return SLOT_LABELS[slot] || SLOT_LABELS.main; }
+            function slotFile(slot) { return SLOT_FILES[slot] || SLOT_FILES.main; }
+            function setTargetSlot(slot) {
+                currentSlot = slot === 'sub' ? 'sub' : 'main';
+                var btns = document.querySelectorAll('.target-btn');
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].classList.toggle('is-active', btns[i].getAttribute('data-slot') === currentSlot);
+                }
+                var cards = document.querySelectorAll('.account-card');
+                for (var j = 0; j < cards.length; j++) {
+                    cards[j].classList.toggle('is-target', cards[j].getAttribute('data-slot') === currentSlot);
+                }
+                if (qrPollTimer || qrKey || qrLoaded || qrLoading) {
+                    qrLoaded = false;
+                    loadQr();
+                }
+            }
+            var targetBtns = document.querySelectorAll('.target-btn');
+            for (var ti = 0; ti < targetBtns.length; ti++) {
+                targetBtns[ti].addEventListener('click', function () {
+                    setTargetSlot(this.getAttribute('data-slot'));
+                });
+            }
+            var accountCards = document.querySelectorAll('.account-card');
+            for (var ci = 0; ci < accountCards.length; ci++) {
+                accountCards[ci].addEventListener('click', function (e) {
+                    if (e.target.closest('.account-clear')) return;
+                    setTargetSlot(this.getAttribute('data-slot'));
+                });
+            }
 
             function setMsg(el, text, type) {
                 el.textContent = text || '';
@@ -734,15 +992,119 @@
                 qrStatus.textContent = text;
                 qrStatus.className = 'qr-status' + (cls ? ' ' + cls : '');
             }
-            function setLoginStatus(isLoggedIn, updatedAt) {
-                loggedIn = !!isLoggedIn;
-                statusDot.classList.toggle('is-online', loggedIn);
-                if (loggedIn) {
-                    loginStatusText.textContent = '已登录' + (updatedAt ? '（Cookie 更新于 ' + updatedAt + '）' : '') + '，Cookie 保存在 cookie.txt';
-                } else {
-                    loginStatusText.textContent = '未登录，请选择下方任一方式登录';
+            function renderAccounts(data) {
+                var accounts = (data && data.accounts) || {};
+                var slots = ['main', 'sub'];
+                for (var i = 0; i < slots.length; i++) {
+                    var slot = slots[i];
+                    var a = accounts[slot] || {};
+                    var dot = $('status-dot-' + slot);
+                    var badge = $('vip-' + slot);
+                    var nick = $('nick-' + slot);
+                    var expireEl = $('expire-' + slot);
+                    var meta = $('meta-' + slot);
+                    var clearBtn = $('clear-' + slot);
+                    dot.classList.toggle('is-online', !!a.logged_in);
+                    expireEl.textContent = '';
+                    expireEl.className = 'vip-expire';
+                    badge.className = 'vip-badge';
+                    var hasCookie = !!a.has_cookie;
+                    if (!hasCookie) {
+                        badge.textContent = '未登录';
+                        nick.textContent = '未登录';
+                    } else if (a.account_valid === false) {
+                        badge.textContent = 'Cookie 已失效';
+                        badge.classList.add('is-error');
+                        nick.textContent = '请重新登录';
+                    } else {
+                        var nameText = a.nickname || ('已登录' + (a.userId ? '（ID: ' + a.userId + '）' : ''));
+                        if (a.is_vip === true) {
+                            badge.textContent = 'VIP';
+                            badge.classList.add('is-vip');
+                            nick.textContent = nameText;
+                        } else if (a.is_vip === false) {
+                            badge.textContent = '无 VIP';
+                            badge.classList.add('is-normal');
+                            nick.textContent = nameText;
+                        } else {
+                            badge.textContent = '状态未知';
+                            nick.textContent = nameText + '（账号信息暂未获取）';
+                        }
+                    }
+                    var expireText = a.vip_expire_text || '';
+                    if (hasCookie && a.account_valid !== false) {
+                        if (expireText) {
+                            expireEl.textContent = expireText;
+                            expireEl.classList.add('is-show');
+                            if (a.vip_expire_status === 'active') expireEl.classList.add('is-active');
+                            else if (a.vip_expire_status === 'expired') expireEl.classList.add('is-expired');
+                        } else if (a.is_vip === true) {
+                            expireEl.textContent = 'VIP 到期时间暂未获取';
+                            expireEl.classList.add('is-show');
+                        }
+                    }
+                    meta.textContent = '';
+                    var fileEl = document.createElement('span');
+                    fileEl.className = 'meta-file';
+                    fileEl.textContent = a.cookie_file || slotFile(slot);
+                    fileEl.title = fileEl.textContent;
+                    meta.appendChild(fileEl);
+                    if (a.updated_at) {
+                        var timeEl = document.createElement('span');
+                        timeEl.className = 'meta-time';
+                        timeEl.textContent = '更新：' + a.updated_at;
+                        meta.appendChild(timeEl);
+                    }
+                    clearBtn.style.display = hasCookie ? '' : 'none';
+                    var effTag = $('effective-' + slot);
+                    if (effTag) effTag.style.display = (a.effective && data && data.logged_in) ? '' : 'none';
                 }
-                logoutBtn.style.display = loggedIn ? '' : 'none';
+                var tip = $('account-tip');
+                tip.className = 'account-tip';
+                if (!data || !data.logged_in) {
+                    tip.textContent = '主账号没有 VIP 时会自动切换到有 VIP 的子账号';
+                } else if (data.active_reason === 'both_no_vip') {
+                    tip.textContent = '主账号和子账号都没有 VIP，高音质可能无法解析或下载（当前使用主账号）';
+                    tip.classList.add('is-warn');
+                } else if (data.active_reason === 'sub_vip_fallback') {
+                    tip.textContent = '当前生效：子账号（主账号无 VIP，已自动切换到子账号）';
+                    tip.classList.add('is-ok');
+                } else if (data.active_label) {
+                    tip.textContent = '当前生效：' + data.active_label + (data.any_vip ? '（VIP）' : '（未检测到 VIP）');
+                    if (data.any_vip) tip.classList.add('is-ok');
+                }
+            }
+            function hasValidAccount() {
+                return !!(accountStatus && accountStatus.logged_in);
+            }
+            function renderQrValidPrompt() {
+                var activeSlot = accountStatus && accountStatus.active_slot;
+                var acct = (accountStatus && accountStatus.accounts && accountStatus.accounts[activeSlot]) || {};
+                var parts = [];
+                if (activeSlot) parts.push(slotLabel(activeSlot));
+                if (acct.nickname) parts.push(acct.nickname);
+                if (acct.vip_expire_text) parts.push(acct.vip_expire_text);
+                else if (acct.is_vip === true) parts.push('VIP');
+                else if (acct.is_vip === false) parts.push('无 VIP');
+                qrValidDesc.textContent = '当前生效：' + (parts.join(' · ') || '账号有效');
+            }
+            function updateQrArea() {
+                if (!statusLoaded) return;
+                var showValid = hasValidAccount() && !qrForced;
+                if (showValid) {
+                    stopQrPolling();
+                    qrLoaded = false;
+                    renderQrValidPrompt();
+                    qrLayout.classList.add('d-none');
+                    qrValid.classList.remove('d-none');
+                    return;
+                }
+                qrValid.classList.add('d-none');
+                qrLayout.classList.remove('d-none');
+                var qrPanelVisible = !$('panel-qr').classList.contains('d-none');
+                if (qrPanelVisible && !qrLoading && !qrKey && !qrPollTimer && !qrLoaded) {
+                    loadQr();
+                }
             }
             function postJson(url, body) {
                 return fetch(url, {
@@ -752,6 +1114,28 @@
                 }).then(function (r) {
                     return r.json().catch(function () { return null; }).then(function (data) {
                         return { ok: r.ok, status: r.status, data: data };
+                    });
+                });
+            }
+
+            // ---------- 清除单个账号 ----------
+            var clearBtns = document.querySelectorAll('.account-clear');
+            for (var cbi = 0; cbi < clearBtns.length; cbi++) {
+                clearBtns[cbi].addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var slot = this.getAttribute('data-slot');
+                    var label = slotLabel(slot);
+                    if (!confirm('确定要清除' + label + '的登录 Cookie 吗？')) return;
+                    postJson('/api/login/logout', { slot: slot }).then(function (res) {
+                        if (res.ok && res.data && res.data.success) {
+                            setMsg(qrMsg, '', '');
+                            setMsg(phoneMsg, '', '');
+                            loadStatus(false);
+                        } else {
+                            alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
+                        }
+                    }).catch(function () {
+                        alert('网络异常，请确认服务已启动');
                     });
                 });
             }
@@ -766,8 +1150,8 @@
                 for (var j = 0; j < panels.length; j++) {
                     panels[j].classList.toggle('d-none', panels[j].id !== 'panel-' + name);
                 }
-                if (name === 'qr' && !qrKey && !qrPollTimer && !qrLoaded) {
-                    loadQr();
+                if (name === 'qr') {
+                    updateQrArea();
                 }
             }
             for (var t = 0; t < tabs.length; t++) {
@@ -778,13 +1162,22 @@
 
             // ---------- 状态 ----------
             function loadStatus(onFirstLoad) {
-                return fetch('/api/login/status').then(function (r) { return r.json(); }).then(function (res) {
+                var url = '/api/accounts/status' + (onFirstLoad ? '?refresh=1' : '');
+                return fetch(url).then(function (r) { return r.json(); }).then(function (res) {
                     var data = (res && res.success && res.data) ? res.data : {};
-                    setLoginStatus(!!data.logged_in, data.updated_at);
+                    loggedIn = !!data.logged_in;
+                    accountStatus = data;
+                    statusLoaded = true;
+                    renderAccounts(data);
+                    updateQrArea();
                     return data;
                 }).catch(function () {
-                    setLoginStatus(false, null);
-                    if (onFirstLoad) loginStatusText.textContent = '无法连接服务，请确认服务已启动';
+                    loggedIn = false;
+                    accountStatus = { accounts: {}, logged_in: false };
+                    statusLoaded = true;
+                    renderAccounts(accountStatus);
+                    updateQrArea();
+                    if (onFirstLoad) $('account-tip').textContent = '无法连接服务，请确认服务已启动';
                     return {};
                 });
             }
@@ -805,11 +1198,12 @@
                 setMsg(msg, '', '');
                 postJson('/api/login/cookie', {
                     cookie: raw,
-                    mode: $('cookie-mode').value
+                    mode: $('cookie-mode').value,
+                    slot: currentSlot
                 }).then(function (res) {
                     if (res.ok && res.data && res.data.success) {
                         input.value = '';
-                        setMsg(msg, 'Cookie 导入成功，已保存到 cookie.txt', 'success');
+                        setMsg(msg, 'Cookie 导入成功，已保存到' + slotLabel(currentSlot) + '（' + slotFile(currentSlot) + '）', 'success');
                         loadStatus(false);
                     } else {
                         var message = (res.data && res.data.message) ? res.data.message : 'Cookie 导入失败';
@@ -831,6 +1225,8 @@
                 }
                 qrKey = null;
                 qrBusy = false;
+                qrLoading = false;
+                qrFetchId += 1;
             }
             function resetQrView() {
                 stopQrPolling();
@@ -850,10 +1246,15 @@
             }
             function loadQr() {
                 resetQrView();
+                qrSlot = currentSlot;
                 qrLoaded = false;
+                qrLoading = true;
+                var requestId = ++qrFetchId;
                 fetch('/api/login/qr', { method: 'POST' }).then(function (r) {
                     return r.json().then(function (data) { return { ok: r.ok, data: data }; });
                 }).then(function (res) {
+                    if (requestId !== qrFetchId) return;
+                    qrLoading = false;
                     if (!res.ok || !res.data || !res.data.success) {
                         var message = (res.data && res.data.message) ? res.data.message : '获取二维码失败';
                         showQrPlaceholder('二维码获取失败');
@@ -866,10 +1267,12 @@
                     qrPlaceholder.classList.add('d-none');
                     qrImage.src = res.data.data.qr_image;
                     qrImage.classList.remove('d-none');
-                    setQrStatus('请使用网易云音乐 App 扫描二维码', '');
+                    setQrStatus('请使用网易云音乐 App 扫描二维码（登录到' + slotLabel(qrSlot) + '）', '');
                     setMsg(qrMsg, '', '');
                     qrPollTimer = setInterval(checkQrStatus, 1500);
                 }).catch(function () {
+                    if (requestId !== qrFetchId) return;
+                    qrLoading = false;
                     showQrPlaceholder('网络异常，无法获取二维码');
                     setQrStatus('网络异常', 'is-error');
                     setMsg(qrMsg, '无法连接服务，请确认服务已启动', 'error');
@@ -879,7 +1282,8 @@
                 if (!qrKey || qrBusy) return;
                 qrBusy = true;
                 var key = qrKey;
-                fetch('/api/login/qr/status?key=' + encodeURIComponent(key)).then(function (r) {
+                var slot = qrSlot;
+                fetch('/api/login/qr/status?key=' + encodeURIComponent(key) + '&slot=' + encodeURIComponent(slot)).then(function (r) {
                     return r.json().then(function (data) { return { ok: r.ok, data: data }; });
                 }).then(function (res) {
                     qrBusy = false;
@@ -891,7 +1295,7 @@
                     }
                     var data = res.data.data || {};
                     if (data.status === 'waiting') {
-                        setQrStatus('请使用网易云音乐 App 扫描二维码', '');
+                        setQrStatus('请使用网易云音乐 App 扫描二维码（登录到' + slotLabel(slot) + '）', '');
                         setMsg(qrMsg, '', '');
                     } else if (data.status === 'scanned') {
                         setQrStatus('已扫码，请在手机上确认登录', 'is-scanned');
@@ -903,11 +1307,11 @@
                         setQrStatus('二维码已过期，请点击刷新二维码', 'is-error');
                     } else if (data.status === 'success') {
                         stopQrPolling();
+                        qrForced = false;
                         qrLoaded = true;
                         qrSuccess.classList.remove('d-none');
-                        setQrStatus('登录成功，Cookie 已写入 cookie.txt', 'is-success');
+                        setQrStatus('登录成功，' + slotLabel(slot) + ' Cookie 已写入 ' + slotFile(slot), 'is-success');
                         setMsg(qrMsg, '登录成功，可以直接返回主页使用', 'success');
-                        setLoginStatus(true, '');
                         loadStatus(false);
                     } else if (data.status === 'error') {
                         stopQrPolling();
@@ -920,6 +1324,10 @@
                 });
             }
             refreshBtn.addEventListener('click', loadQr);
+            qrShowBtn.addEventListener('click', function () {
+                qrForced = true;
+                updateQrArea();
+            });
 
             // ---------- 手机验证码登录 ----------
             var phoneInput = $('phone-input');
@@ -999,14 +1407,14 @@
                 postJson('/api/login/cellphone', {
                     phone: phone,
                     countrycode: countrycode,
-                    captcha: captcha
+                    captcha: captcha,
+                    slot: currentSlot
                 }).then(function (res) {
                     if (res.ok && res.data && res.data.success) {
                         var data = res.data.data || {};
                         var nickname = data.nickname ? '：' + data.nickname : '';
                         captchaInput.value = '';
-                        setMsg(phoneMsg, '登录成功' + nickname + '，Cookie 已写入 cookie.txt', 'success');
-                        setLoginStatus(true, '');
+                        setMsg(phoneMsg, '登录成功' + nickname + '，' + slotLabel(currentSlot) + ' Cookie 已写入 ' + slotFile(currentSlot), 'success');
                         loadStatus(false);
                     } else {
                         var message = (res.data && res.data.message) ? res.data.message : '登录失败';
@@ -1020,29 +1428,7 @@
                 });
             });
 
-            // ---------- 清除登录 ----------
-            logoutBtn.addEventListener('click', function () {
-                if (!confirm('确定要清除 cookie.txt 中的登录信息吗？')) return;
-                postJson('/api/login/logout', {}).then(function (res) {
-                    if (res.ok && res.data && res.data.success) {
-                        setLoginStatus(false, null);
-                        stopQrPolling();
-                        qrLoaded = false;
-                        qrSuccess.classList.add('d-none');
-                        qrImage.classList.add('d-none');
-                        qrPlaceholder.classList.remove('d-none');
-                        qrPlaceholder.innerHTML = '点击刷新二维码';
-                        setQrStatus('点击刷新二维码获取登录码', '');
-                        setMsg(phoneMsg, '', '');
-                        setMsg(qrMsg, '', '');
-                    } else {
-                        alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
-                    }
-                }).catch(function () {
-                    alert('网络异常，请确认服务已启动');
-                });
-            });
-
+            switchPanel('qr');
             loadStatus(true);
         })();
     </script>

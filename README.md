@@ -2,7 +2,7 @@
 
 基于 [Suxiaoqinx/Netease_url](https://github.com/Suxiaoqinx/Netease_url)（MIT License）修改的个人自用版本，仅供学习交流，请勿用于商业用途或侵犯音乐版权。
 
-支持歌曲搜索、单曲解析、歌单解析、专辑解析、音乐下载，并新增了**网页登录（扫码 / 手机验证码 / Cookie 导入）**、**歌单后台批量下载**、**多主题皮肤**和**顶部功能标签栏**。
+支持歌曲搜索、单曲解析、歌单解析、专辑解析、音乐下载，并新增了**网页登录（扫码 / 手机验证码 / Cookie 导入）**、**主账号 / 子账号 VIP 自动切换**、**歌单后台批量下载**、**多主题皮肤**和**顶部功能标签栏**。
 
 [使用文档](./docs/使用文档.md) · [修改说明](./docs/修改说明.txt)
 
@@ -25,7 +25,8 @@
 - **歌单后台批量下载**：歌单解析结果右上角可选择音质并「一键下载歌单」，后台 3 线程并发下载，单首失败自动重试 1 次；支持进度轮询、成功/失败计数、失败列表和取消任务，同一时间只运行一个批量任务。
 - **多主题皮肤**：右上角皮肤栏提供「深色网易红（默认）」「浅色清爽」「黑胶复古」「极光蓝」四套主题，选择保存在浏览器 `localStorage`，刷新后保持。
 - **网页访问保护（Docker 默认开启）**：Docker 部署时首次访问会先进入 `/web-login` 输入访问密码，验证后才能访问主页、`/login` 和所有 API；本地直接运行 `python backend/main.py` 默认不开启。默认密码为 `netease-url`，建议通过 `WEB_ACCESS_PASSWORD` 环境变量修改；首页右上角有「退出访问」按钮。
-- **登录页**：首页右上角「登录」进入 `/login`，支持 **二维码扫码**、**手机验证码登录**、**手动输入 Cookie 导入** 三种方式；登录成功后自动将 Cookie 写入 `cookie.txt`，无需手动编辑文件，也无需重启服务。
+- **登录页**：首页右上角「登录」进入 `/login`，默认显示 **二维码扫码** 页签，也支持 **手机验证码登录**、**手动输入 Cookie 导入** 三种方式；登录页提供 **主账号 / 子账号** 两个账号槽位，主账号保存到 `cookie.txt`，子账号保存到 `accounts/cookie_sub.txt`，无需手动编辑文件，也无需重启服务。如果当前已有有效账号，二维码区域会隐藏并显示绿色「账号有效，无需扫码」提示（展示当前生效账号与 VIP 到期信息），点击「仍要扫码登录其他账号」后才会展开二维码。
+- **主账号 / 子账号自动切换**：登录页会显示两个账号的登录状态、昵称和 VIP 标签，以及 VIP 剩余天数（如「VIP 还有 12 天到期」）或已过期天数（如「VIP 已过期 5 天」）；**主账号没有 VIP 时会自动切换到有 VIP 的子账号** 解析和下载；两个账号都没有 VIP 时仍使用主账号，并在登录页提示高音质可能不可用。登录前可选择「本次登录保存到：主账号 / 子账号」，Cookie 导入、二维码扫码和手机验证码都会按所选槽位保存。
 - **Cookie 导入**：支持自动识别「完整 Cookie」和「仅 MUSIC_U 值」，也可以选择对应格式后导入。
 - **顶部功能标签栏**：功能切换由下拉框改为顶部横向标签栏（歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载），当前选中项带红色下划线高亮。
 - **前端依赖本地化**：Bootstrap、jQuery、APlayer 放入 `static/` 目录本地加载，不依赖外网 CDN。
@@ -38,7 +39,7 @@
 - **歌单解析**：解析歌单全部曲目，支持一键批量下载
 - **专辑解析**：解析专辑全部曲目
 - **音乐下载**：支持多种音质，下载后自动用 ffmpeg 写入标题、歌手、专辑、封面等元数据
-- **账号登录**：支持网易云 App 扫码、手机号 + 短信验证码、手动 Cookie 导入
+- **账号登录**：支持网易云 App 扫码、手机号 + 短信验证码、手动 Cookie 导入；支持主账号 / 子账号双槽位，主账号无 VIP 时自动使用有 VIP 的子账号
 - **多格式输入**：支持歌曲/歌单/专辑 ID 和网易云链接
 
 ### 音质支持
@@ -62,13 +63,13 @@
 ```text
 Netease_url/
 ├── backend/                # Python 后端代码
-│   ├── main.py             # Flask 主程序与接口（含网页登录、歌单批量下载）
-│   ├── music_api.py        # 网易云 API 封装、扫码登录与 Cookie 读取
+│   ├── main.py             # Flask 主程序与接口（含网页登录、主/子账号切换、歌单批量下载）
+│   ├── music_api.py        # 网易云 API 封装、账号 VIP 查询、扫码登录与 Cookie 读取
 │   ├── music_downloader.py # 音乐下载与 ffmpeg 元数据写入
 │   └── qr_login.py         # 命令行版二维码登录工具
 ├── templates/
 │   ├── index.html          # Web 主页（多主题皮肤 + 顶部标签栏）
-│   ├── login.html          # 网易云账号登录页（扫码/手机验证码/Cookie 导入）
+│   ├── login.html          # 网易云账号登录页（主/子账号 + 扫码/手机验证码/Cookie 导入）
 │   └── web_login.html      # 网页访问保护页（仅 Docker 部署默认启用）
 ├── static/                 # 本地前端依赖（Bootstrap / jQuery / APlayer）
 ├── docker/                 # Docker 部署配置
@@ -81,6 +82,7 @@ Netease_url/
 │   ├── screenshots/        # README 界面预览截图（四套主题 + 登录页）
 │   ├── 使用文档.md         # 详细使用与 API 文档
 │   └── 修改说明.txt        # 修改记录
+├── accounts/               # 子账号 Cookie 目录（运行后生成，已忽略；内含 cookie_sub.txt）
 ├── downloads/              # 批量下载目录（运行后生成，已忽略）
 ├── logs/                   # 运行日志目录（运行后生成，已忽略）
 ├── .env                    # 命令行入口环境变量
@@ -124,8 +126,9 @@ MUSIC_U=你的MUSIC_U值; os=pc; appver=8.9.75;
 ```
 
 > 获取方法：登录网易云音乐网页版 → F12 开发者工具 → Network 标签页 → 复制请求头中的 Cookie。
-> 也可以直接启动服务后访问 `http://localhost:5000/login`，选择扫码登录、手机验证码登录或粘贴 Cookie 导入，成功后会自动写入 `cookie.txt`。
-> `cookie.txt` 已加入 `.gitignore`，请勿提交到 GitHub。
+> 也可以直接启动服务后访问 `http://localhost:5000/login`，在账号区域选择保存到「主账号」或「子账号」，再使用扫码登录、手机验证码登录或粘贴 Cookie 导入，成功后会自动写入对应文件（主账号 `cookie.txt`，子账号 `accounts/cookie_sub.txt`）。
+> 主账号没有 VIP 时会自动切换到有 VIP 的子账号；两个账号都没有 VIP 时继续使用主账号，并在登录页提示高音质可能不可用。
+> `cookie.txt` 与 `accounts/` 已加入 `.gitignore`，请勿提交到 GitHub。
 
 #### 4. 启动服务
 
@@ -158,6 +161,7 @@ services:
       - "5005:5000"
     volumes:
       - ../cookie.txt:/app/cookie.txt
+      - ../accounts:/app/accounts
       - ../downloads:/app/downloads
     environment:
       - WEB_ACCESS_ENABLED=1
@@ -180,7 +184,8 @@ docker compose -f docker/docker-compose.yml up -d --build
 
 挂载默认使用相对路径（相对于 `docker/` 目录）：
 
-- `../cookie.txt:/app/cookie.txt`：Cookie 文件，首次启动前把 `cookie.txt.example` 复制为 `cookie.txt`
+- `../cookie.txt:/app/cookie.txt`：主账号 Cookie 文件，首次启动前把 `cookie.txt.example` 复制为 `cookie.txt`
+- `../accounts:/app/accounts`：子账号 Cookie 目录，用于保存子账号 `accounts/cookie_sub.txt`，会自动创建
 - `../downloads:/app/downloads`：下载目录，会自动创建
 
 如果要把 Cookie 或下载目录放到 NAS 的其他位置，只需修改 `volumes` 冒号左侧的宿主机路径，右侧容器内路径保持不变，例如：
@@ -188,6 +193,7 @@ docker compose -f docker/docker-compose.yml up -d --build
 ```yaml
 volumes:
   - /vol1/1000/Docker/netease-url/cookie.txt:/app/cookie.txt
+  - /vol1/1000/Docker/netease-url/accounts:/app/accounts
   - /vol2/1000/MainData/netease-url/downloads:/app/downloads
 ```
 
@@ -207,7 +213,7 @@ volumes:
 
 ## Web 界面使用
 
-1. 右上角点击「登录」进入登录页（`/login`），可选择 **Cookie 导入 / 二维码扫码 / 手机验证码** 三种方式登录，成功后自动写入 `cookie.txt`；已登录时显示绿色圆点「已登录」。
+1. 右上角点击「登录」进入登录页（`/login`），默认显示 **二维码扫码** 页签，也可切换 **Cookie 导入 / 手机验证码**；已有有效账号时二维码区会改为「账号有效，无需扫码」提示，点击「仍要扫码登录其他账号」才显示二维码。先选择本次登录保存到 **主账号** 或 **子账号** 再登录，主账号 Cookie 写入 `cookie.txt`，子账号写入 `accounts/cookie_sub.txt`。主账号无 VIP 时自动改用有 VIP 的子账号，两个都无 VIP 时继续使用主账号并提示；已登录时首页右上角显示绿色圆点「已登录 · 主账号 / 子账号」。
 2. 顶部标签栏切换功能：**歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载**。
 3. 右上角「皮肤」栏切换主题：**深色网易红（默认）/ 浅色清爽 / 黑胶复古 / 极光蓝**。
 4. 歌单解析：输入歌单 ID 或歌单链接 → 点击「解析歌单」→ 在结果卡片右上角选择音质 → 点击「一键下载歌单」→ 查看进度条、当前歌曲、成功/失败计数和失败列表，可随时取消。
@@ -239,21 +245,22 @@ volumes:
 | `/playlist/download/cancel` | POST | 取消批量任务（`task_id`） |
 | `/album` | GET / POST | 解析专辑（`id`） |
 | `/download` | GET / POST | 下载单曲文件或返回 JSON（`id`、`quality`、`format`=file/json） |
-| `/api/login/status` | GET | 查询 Cookie 登录状态 |
+| `/api/accounts/status` | GET | 查询主账号 / 子账号的登录状态、VIP 状态和当前生效账号（`?refresh=1` 强制刷新） |
+| `/api/login/status` | GET | 查询当前生效账号的登录状态（兼容旧接口） |
 | `/api/login/qr` | GET / POST | 生成网易云扫码登录二维码 |
-| `/api/login/qr/status` | GET | 轮询扫码状态，成功后自动写入 `cookie.txt` |
-| `/api/login/cookie` | POST | 手动导入 Cookie（完整 Cookie / 仅 MUSIC_U）并写入 `cookie.txt` |
+| `/api/login/qr/status` | GET | 轮询扫码状态，成功后写入 `slot` 对应账号（默认主账号 `cookie.txt`） |
+| `/api/login/cookie` | POST | 手动导入 Cookie（完整 Cookie / 仅 MUSIC_U），JSON 可带 `slot`=`main` / `sub` |
 | `/api/login/captcha/sent` | POST | 发送手机登录短信验证码（同手机号 60 秒限一次） |
-| `/api/login/cellphone` | POST | 手机号 + 短信验证码登录，成功后自动写入 `cookie.txt` |
-| `/api/login/logout` | POST | 清除 `cookie.txt` 中的登录 Cookie |
+| `/api/login/cellphone` | POST | 手机号 + 短信验证码登录，JSON 可带 `slot`=`main` / `sub` |
+| `/api/login/logout` | POST | 清除指定账号的登录 Cookie，JSON `{ "slot": "main" }` 或 `{ "slot": "sub" }` |
 | `/api/info` | GET | 服务信息与支持的音质 |
 
 详细请求/响应示例及错误码见 [docs/使用文档.md](./docs/使用文档.md)。
 
 ## 注意事项
 
-- 必须使用黑胶会员账号的 Cookie 才能解析高音质资源，Cookie 失效后可在 `/login` 重新登录（扫码、手机验证码或导入 Cookie）。
-- 网页扫码登录成功后会覆盖项目根目录的 `cookie.txt`。
+- 必须使用黑胶会员账号的 Cookie 才能解析高音质资源，Cookie 失效后可在 `/login` 重新登录（扫码、手机验证码或导入 Cookie）。主账号无 VIP 时会自动使用有 VIP 的子账号；两个账号都没有 VIP 时仍使用主账号，高音质解析可能失败。
+- 网页登录成功后会覆盖当前所选账号的 Cookie：主账号覆盖项目根目录的 `cookie.txt`，子账号覆盖 `accounts/cookie_sub.txt`。
 - 批量下载时同名文件（`歌手 - 歌名.ext`）已存在会直接跳过。
 - 前端通过 `../static/` 加载样式脚本；直接双击打开 `templates/index.html` 只能查看界面，搜索/解析/下载需要后端服务运行。
 - 服务默认无登录鉴权，请勿直接暴露到公网，避免被他人调用或写满磁盘。

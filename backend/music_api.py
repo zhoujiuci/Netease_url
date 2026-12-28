@@ -10,10 +10,12 @@
 """
 
 import json
+import math
 import os
 import re
 import urllib.parse
 import time
+from datetime import datetime
 from random import randrange
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Any
@@ -786,6 +788,218 @@ def qr_login() -> Optional[str]:
 # ============ Cookie 工具 ============
 
 DEFAULT_COOKIE_FILE = str(Path(__file__).resolve().parent.parent / "cookie.txt")
+
+# 账号信息接口（用于读取昵称、用户 ID 和 VIP 状态）
+ACCOUNT_INFO_APIS = (
+    "https://music.163.com/api/w/nuser/account/get",
+    "https://music.163.com/api/nuser/account/get",
+)
+# VIP 信息接口（用于读取会员到期时间 expireTime）
+VIP_INFO_APIS = (
+    "https://music.163.com/api/music-vip-membership/client/vip/info",
+    "https://music.163.com/api/music-vip-membership/front/vip/info",
+)
+
+
+def _to_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _normalize_timestamp_ms(value: Any) -> int:
+    """把秒/毫秒时间戳统一转换为毫秒；无效或过小返回 0。"""
+    stamp = _to_int(value)
+    if stamp > 10 ** 11:
+        return stamp
+    if stamp > 10 ** 9:
+        return stamp * 1000
+    return 0
+
+
+def _collect_expire_timestamps(node: Any, depth: int = 0) -> List[int]:
+    """从接口返回结构里收集 VIP 的 expireTime 字段（毫秒时间戳）。"""
+    if depth > 5:
+        return []
+    timestamps: List[int] = []
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if key == "expireTime":
+                ts = _normalize_timestamp_ms(value)
+                if ts:
+                    timestamps.append(ts)
+            elif isinstance(value, (dict, list)):
+                timestamps.extend(_collect_expire_timestamps(value, depth + 1))
+    elif isinstance(node, list):
+        for item in node:
+            if isinstance(item, (dict, list)):
+                timestamps.extend(_collect_expire_timestamps(item, depth + 1))
+    return timestamps
+
+
+def _fetch_vip_expire_timestamp(cookies: Dict[str, str], headers: Dict[str, str], fallback_data: Any = None) -> int:
+    """查询 VIP 到期时间；优先使用 vip/info，失败时回退到账号信息中的到期字段。"""
+    timestamps = _collect_expire_timestamps(fallback_data)
+    for url in VIP_INFO_APIS:
+        try:
+            response = requests.get(
+                url,
+                cookies=cookies,
+                headers=headers,
+                params={"timestamp": int(time.time() * 1000)},
+                timeout=5,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            if not isinstance(payload, dict):
+                continue
+            data = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+            if not isinstance(data, dict):
+                continue
+            timestamps.extend(_collect_expire_timestamps(data))
+            if timestamps:
+                break
+        except Exception:
+            continue
+    return max(timestamps) if timestamps else 0
+
+
+def _build_vip_expire_info(expire_ts_ms: int) -> Dict[str, Any]:
+    """根据到期毫秒时间戳生成前端展示用的剩余/已过期天数信息。"""
+    info: Dict[str, Any] = {
+        "vip_expire_ts": None,
+        "vip_expire_at": None,
+        "vip_expire_status": None,
+        "vip_days_left": 0,
+        "vip_days_expired": 0,
+        "vip_expire_text": "",
+    }
+    if not expire_ts_ms:
+        return info
+    now_ms = int(time.time() * 1000)
+    expire_dt = datetime.fromtimestamp(expire_ts_ms / 1000)
+    date_text = expire_dt.strftime("%Y-%m-%d")
+    info.update({
+        "vip_expire_ts": expire_ts_ms,
+        "vip_expire_at": expire_dt.strftime("%Y-%m-%d %H:%M"),
+    })
+    if expire_ts_ms > now_ms:
+        diff_ms = expire_ts_ms - now_ms
+        days_left = max(0, math.ceil(diff_ms / 86400000))
+        info.update({"vip_expire_status": "active", "vip_days_left": days_left})
+        if days_left <= 0 or expire_dt.date() == datetime.fromtimestamp(now_ms / 1000).date():
+            info["vip_expire_text"] = f"VIP 今天到期（{expire_dt.strftime('%H:%M')}）"
+        else:
+            info["vip_expire_text"] = f"VIP 还有 {days_left} 天到期（{date_text}）"
+    else:
+        diff_ms = now_ms - expire_ts_ms
+        days_expired = max(0, diff_ms // 86400000)
+        info.update({"vip_expire_status": "expired", "vip_days_expired": days_expired})
+        if days_expired <= 0:
+            info["vip_expire_text"] = f"VIP 今天已过期（{date_text}）"
+        else:
+            info["vip_expire_text"] = f"VIP 已过期 {days_expired} 天（{date_text}）"
+    return info
+
+
+def fetch_account_info(cookies: Dict[str, str]) -> Dict[str, Any]:
+    """查询 Cookie 对应网易云账号的昵称、VIP 状态及 VIP 到期/过期天数。
+
+    返回字段:
+        account_valid: True=账号有效，False=Cookie 无效/已失效，None=网络异常无法确认
+        is_vip: True=VIP，False=非 VIP，None=状态未知
+        vip_expire_status: active=VIP 未过期，expired=VIP 已过期，None=无到期信息
+        vip_days_left / vip_days_expired: 剩余天数 / 已过期天数
+        vip_expire_text: 供页面直接显示的中文文案
+    """
+    result: Dict[str, Any] = {
+        "account_valid": None,
+        "nickname": "",
+        "userId": "",
+        "is_vip": None,
+        "vip_type": 0,
+        "vip_expire_ts": None,
+        "vip_expire_at": None,
+        "vip_expire_status": None,
+        "vip_days_left": 0,
+        "vip_days_expired": 0,
+        "vip_expire_text": "",
+        "error": "",
+    }
+    if not cookies or not cookies.get("MUSIC_U"):
+        result.update({"account_valid": False, "is_vip": False})
+        return result
+
+    headers = {
+        "User-Agent": APIConstants.USER_AGENT,
+        "Referer": APIConstants.REFERER,
+    }
+    last_error = ""
+    had_valid_response = False
+    for url in ACCOUNT_INFO_APIS:
+        try:
+            response = requests.get(
+                url,
+                cookies=cookies,
+                headers=headers,
+                params={"timestamp": int(time.time() * 1000)},
+                timeout=8,
+            )
+            response.raise_for_status()
+            payload = response.json()
+            data = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else payload
+            if not isinstance(data, dict):
+                last_error = "接口返回格式异常"
+                continue
+
+            had_valid_response = True
+            account = data.get("account") or {}
+            profile = data.get("profile") or {}
+            if not account and not profile:
+                last_error = "Cookie 无效或已过期"
+                continue
+
+            vip_type = max(_to_int(account.get("vipType")), _to_int(profile.get("vipType")))
+            rights = profile.get("vipRights") or {}
+            rights_level = 0
+            if isinstance(rights, dict):
+                music_package = rights.get("musicPackage") or {}
+                rights_level = max(
+                    _to_int(rights.get("redVipLevel")),
+                    _to_int(rights.get("blackVipLevel")),
+                    _to_int(music_package.get("vipLevel")) if isinstance(music_package, dict) else 0,
+                )
+            extra_level = max(
+                rights_level,
+                _to_int(profile.get("redVipLevel")),
+                _to_int(profile.get("blackVipLevel")),
+            )
+            is_vip = vip_type > 0 or extra_level > 0
+            expire_ts = _fetch_vip_expire_timestamp(cookies, headers, data)
+            if expire_ts:
+                is_vip = expire_ts > int(time.time() * 1000)
+            expire_info = _build_vip_expire_info(expire_ts)
+
+            result.update({
+                "account_valid": True,
+                "nickname": str(profile.get("nickname") or account.get("userName") or ""),
+                "userId": str(account.get("id") or profile.get("userId") or ""),
+                "is_vip": is_vip,
+                "vip_type": vip_type,
+                "error": "",
+            })
+            result.update(expire_info)
+            return result
+        except Exception as e:
+            last_error = str(e)
+            continue
+
+    if had_valid_response:
+        result.update({"account_valid": False, "is_vip": False, "error": last_error or "Cookie 无效或已过期"})
+    else:
+        result.update({"error": last_error or "获取账号信息失败"})
+    return result
 
 
 def load_cookies(path: str = DEFAULT_COOKIE_FILE) -> Dict[str, str]:

@@ -39,7 +39,7 @@ try:
         NeteaseAPI, APIException, QualityLevel,
         url_v1, name_v1, lyric_v1, search_music,
         playlist_detail, album_detail,
-        load_cookies, parse_cookie_string, QRLoginManager, SMSLoginManager,
+        load_cookies, parse_cookie_string, QRLoginManager, SMSLoginManager, fetch_account_info,
     )
     from music_downloader import MusicDownloader, DownloadException, AudioFormat
 except ImportError as e:
@@ -134,15 +134,24 @@ class MusicAPIService:
         return logger
     
     def _get_cookies(self) -> Dict[str, str]:
-        """直接从 cookie.txt 读取并解析为 dict"""
+        """读取当前生效账号的 Cookie（主账号无 VIP 时自动切换到有 VIP 的子账号）"""
         try:
-            cookies = load_cookies()
+            accounts = _get_accounts_status()
+            slot = accounts.get('active_slot')
+            if slot:
+                cookies = _load_account_cookies(slot)
+                if cookies:
+                    return cookies
+            cookies = load_cookies(str(ACCOUNT_SLOTS['main']['path']))
             if not cookies:
-                self.logger.warning("cookie.txt 为空或不存在，部分接口（VIP 音质）将不可用")
+                self.logger.warning("未配置账号 Cookie，部分接口（VIP 音质）将不可用")
             return cookies
         except Exception as e:
-            self.logger.error(f"读取 cookie.txt 异常: {e}")
-            return {}
+            self.logger.error(f"读取账号 Cookie 异常: {e}")
+            try:
+                return load_cookies(str(ACCOUNT_SLOTS['main']['path']))
+            except Exception:
+                return {}
     
     def _extract_music_id(self, id_or_url: str) -> str:
         """提取音乐ID"""
@@ -346,7 +355,7 @@ def _batch_download_worker(task_id: str, playlist_id: str, quality: str, limit: 
             last_error = ''
             for attempt in range(2):
                 try:
-                    result = api_service.downloader.download_music_file(int(song_id), quality)
+                    result = api_service.downloader.download_music_file(int(song_id), quality, cookies)
                     if result.success:
                         with batch_tasks_lock:
                             t = batch_tasks[task_id]
@@ -466,14 +475,182 @@ def login_page() -> str:
 
 
 COOKIE_FILE = BASE_DIR / 'cookie.txt'
+ACCOUNTS_DIR = BASE_DIR / 'accounts'
+COOKIE_SUB_FILE = ACCOUNTS_DIR / 'cookie_sub.txt'
+ACCOUNT_SLOTS = {
+    'main': {'label': '主账号', 'path': COOKIE_FILE, 'relative_path': 'cookie.txt'},
+    'sub': {'label': '子账号', 'path': COOKIE_SUB_FILE, 'relative_path': 'accounts/cookie_sub.txt'},
+}
+ACCOUNT_CACHE_TTL = 300
+account_status_cache: Dict[str, Dict[str, Any]] = {}
+account_status_lock = threading.Lock()
 cookie_write_lock = threading.Lock()
 sms_send_lock = threading.Lock()
 sms_send_times: Dict[str, float] = {}
 SMS_COOLDOWN_SECONDS = 60
 
 
-def _save_cookies_to_file(cookies: Dict[str, str]) -> None:
-    """把 Cookie 字典整理后写入 cookie.txt"""
+def _normalize_slot(slot: Any) -> str:
+    """规范化账号槽位：main（主账号）或 sub（子账号）"""
+    value = str(slot or 'main').strip().lower()
+    return value if value in ACCOUNT_SLOTS else 'main'
+
+
+def _slot_label(slot: Any) -> str:
+    return ACCOUNT_SLOTS[_normalize_slot(slot)]['label']
+
+
+def _slot_relpath(slot: Any) -> str:
+    return ACCOUNT_SLOTS[_normalize_slot(slot)]['relative_path']
+
+
+def _account_cookie_path(slot: Any) -> Path:
+    return ACCOUNT_SLOTS[_normalize_slot(slot)]['path']
+
+
+def _load_account_cookies(slot: Any) -> Dict[str, str]:
+    return load_cookies(str(_account_cookie_path(slot)))
+
+
+def _invalidate_account_status(slot: Optional[str] = None) -> None:
+    with account_status_lock:
+        if slot is None:
+            account_status_cache.clear()
+        else:
+            account_status_cache.pop(_normalize_slot(slot), None)
+
+
+def _get_account_status(slot: Any, refresh: bool = False) -> Dict[str, Any]:
+    """读取单个账号槽位的 Cookie、昵称和 VIP 状态（带短缓存）"""
+    slot = _normalize_slot(slot)
+    meta = ACCOUNT_SLOTS[slot]
+    path: Path = meta['path']
+    cookies = _load_account_cookies(slot)
+    has_cookie = bool(cookies.get('MUSIC_U'))
+    exists = path.exists()
+    mtime = 0.0
+    updated_at = None
+    if exists:
+        try:
+            stat = path.stat()
+            mtime = stat.st_mtime
+            updated_at = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(mtime))
+        except OSError:
+            pass
+
+    base: Dict[str, Any] = {
+        'slot': slot,
+        'label': meta['label'],
+        'cookie_file': meta['relative_path'],
+        'has_cookie': has_cookie,
+        'logged_in': False,
+        'account_valid': None,
+        'nickname': '',
+        'userId': '',
+        'is_vip': None,
+        'vip_type': 0,
+        'vip_expire_ts': None,
+        'vip_expire_at': None,
+        'vip_expire_status': None,
+        'vip_days_left': 0,
+        'vip_days_expired': 0,
+        'vip_expire_text': '',
+        'updated_at': updated_at,
+        'file_exists': exists,
+    }
+    if not has_cookie:
+        base.update({'account_valid': False, 'is_vip': False})
+        return base
+
+    now = time.time()
+    if not refresh:
+        with account_status_lock:
+            cached = account_status_cache.get(slot)
+        if cached and cached.get('mtime') == mtime and now - cached.get('time', 0) < cached.get('ttl', ACCOUNT_CACHE_TTL):
+            data = dict(cached['data'])
+            data['updated_at'] = updated_at
+            data['file_exists'] = exists
+            data['has_cookie'] = has_cookie
+            return data
+
+    info = fetch_account_info(cookies)
+    account_valid = info.get('account_valid')
+    is_vip = info.get('is_vip')
+    logged_in = bool(has_cookie and account_valid is not False)
+    if account_valid is False:
+        is_vip = False
+
+    data = dict(base)
+    data.update({
+        'logged_in': logged_in,
+        'account_valid': account_valid,
+        'nickname': info.get('nickname', ''),
+        'userId': info.get('userId', ''),
+        'is_vip': is_vip,
+        'vip_type': info.get('vip_type', 0),
+        'vip_expire_ts': info.get('vip_expire_ts'),
+        'vip_expire_at': info.get('vip_expire_at'),
+        'vip_expire_status': info.get('vip_expire_status'),
+        'vip_days_left': info.get('vip_days_left', 0),
+        'vip_days_expired': info.get('vip_days_expired', 0),
+        'vip_expire_text': info.get('vip_expire_text', ''),
+    })
+    ttl = ACCOUNT_CACHE_TTL if not info.get('error') else 30
+    with account_status_lock:
+        account_status_cache[slot] = {'time': now, 'mtime': mtime, 'ttl': ttl, 'data': dict(data)}
+    return data
+
+
+def _select_active_account(accounts: Dict[str, Dict[str, Any]]) -> Tuple[Optional[str], str]:
+    """选择当前生效账号：主账号有 VIP 用主账号，否则子账号有 VIP 用子账号，都没有则用主账号。"""
+    main = accounts.get('main') or {}
+    sub = accounts.get('sub') or {}
+    main_logged = bool(main.get('logged_in'))
+    sub_logged = bool(sub.get('logged_in'))
+    main_vip = main.get('is_vip') is True
+    sub_vip = sub.get('is_vip') is True
+
+    if main_logged and main_vip:
+        return 'main', 'main_vip'
+    if sub_logged and sub_vip and (not main_logged or main.get('is_vip') is False):
+        return 'sub', 'sub_vip_fallback' if main_logged else 'sub_vip'
+    if main_logged:
+        if sub_logged and main.get('is_vip') is False and sub.get('is_vip') is False:
+            return 'main', 'both_no_vip'
+        return 'main', 'main'
+    if sub_logged:
+        return 'sub', 'sub'
+    return None, 'none'
+
+
+def _get_accounts_status(refresh: bool = False) -> Dict[str, Any]:
+    accounts = {slot: _get_account_status(slot, refresh) for slot in ('main', 'sub')}
+    active_slot, active_reason = _select_active_account(accounts)
+    for slot in accounts:
+        accounts[slot]['effective'] = slot == active_slot
+    any_vip = any(a.get('logged_in') and a.get('is_vip') is True for a in accounts.values())
+    return {
+        'logged_in': bool(active_slot),
+        'active_slot': active_slot,
+        'active_label': ACCOUNT_SLOTS[active_slot]['label'] if active_slot else '',
+        'active_reason': active_reason,
+        'any_vip': any_vip,
+        'both_no_vip': active_reason == 'both_no_vip',
+        'accounts': accounts,
+    }
+
+
+def _clear_account_cookies(slot: Any) -> None:
+    path = _account_cookie_path(slot)
+    with cookie_write_lock:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("", encoding="utf-8")
+    _invalidate_account_status(_normalize_slot(slot))
+
+
+def _save_cookies_to_file(cookies: Dict[str, str], slot: Any = 'main') -> None:
+    """把 Cookie 字典整理后写入当前账号对应的 Cookie 文件"""
+    slot = _normalize_slot(slot)
     parts = []
     seen = set()
     for name in ('MUSIC_U', '__csrf', 'NMTID', 'MUSIC_A'):
@@ -493,8 +670,11 @@ def _save_cookies_to_file(cookies: Dict[str, str]) -> None:
     if 'appver' not in cookies:
         parts.append('appver=8.9.75')
     cookie_text = '; '.join(parts) + ';'
+    path = _account_cookie_path(slot)
     with cookie_write_lock:
-        COOKIE_FILE.write_text(cookie_text + '\n', encoding='utf-8')
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(cookie_text + '\n', encoding='utf-8')
+    _invalidate_account_status(slot)
 
 
 def _make_qr_svg_data_uri(content: str) -> str:
@@ -518,27 +698,39 @@ def _make_qr_svg_data_uri(content: str) -> str:
 
 @app.route('/api/login/status', methods=['GET'])
 def login_status():
-    """查询当前 Cookie 登录状态"""
+    """查询当前账号登录状态（兼容旧接口）"""
     try:
-        cookies = load_cookies(str(COOKIE_FILE))
-        exists = COOKIE_FILE.exists()
-        updated_at = None
-        if exists:
-            try:
-                updated_at = time.strftime('%Y-%m-%d %H:%M:%S', time.localtime(COOKIE_FILE.stat().st_mtime))
-            except OSError:
-                updated_at = None
+        data = _get_accounts_status(refresh=False)
+        main = data['accounts']['main']
+        cookies = _load_account_cookies('main')
         info = {
-            'logged_in': 'MUSIC_U' in cookies,
+            'logged_in': data['logged_in'],
+            'active_slot': data['active_slot'],
+            'active_label': data['active_label'],
+            'active_reason': data['active_reason'],
+            'any_vip': data['any_vip'],
+            'accounts': data['accounts'],
             'cookie_count': len(cookies),
             'cookie_file': COOKIE_FILE.name,
-            'file_exists': exists,
-            'updated_at': updated_at,
+            'file_exists': COOKIE_FILE.exists(),
+            'updated_at': main.get('updated_at'),
         }
         return APIResponse.success(info)
     except Exception as e:
         api_service.logger.error(f"获取登录状态异常: {e}")
         return APIResponse.error(f"获取登录状态失败: {str(e)}", 500)
+
+
+@app.route('/api/accounts/status', methods=['GET'])
+def accounts_status():
+    """查询主账号、子账号登录状态与 VIP 状态"""
+    try:
+        refresh = str(request.args.get('refresh', '')).strip().lower() in ('1', 'true', 'yes', 'on')
+        data = _get_accounts_status(refresh=refresh)
+        return APIResponse.success(data)
+    except Exception as e:
+        api_service.logger.error(f"获取账号状态异常: {e}")
+        return APIResponse.error(f"获取账号状态失败: {str(e)}", 500)
 
 
 @app.route('/api/login/qr', methods=['GET', 'POST'])
@@ -562,8 +754,9 @@ def login_qr_create():
 
 @app.route('/api/login/qr/status', methods=['GET'])
 def login_qr_check():
-    """轮询扫码状态，登录成功后将 Cookie 写入 cookie.txt"""
+    """轮询扫码状态，登录成功后按 slot 将 Cookie 写入主账号或子账号文件"""
     key = request.args.get('key', '').strip()
+    slot = _normalize_slot(request.args.get('slot'))
     if not key:
         return APIResponse.error("缺少 key 参数", 400)
     try:
@@ -574,11 +767,14 @@ def login_qr_check():
             music_u = (cookies or {}).get('MUSIC_U')
             if not music_u:
                 return APIResponse.error("登录成功但未获取到 MUSIC_U", 500)
-            _save_cookies_to_file({'MUSIC_U': music_u})
+            _save_cookies_to_file({'MUSIC_U': music_u}, slot=slot)
             return APIResponse.success({
                 'status': 'success',
                 'logged_in': True,
-                'message': '登录成功，Cookie 已写入 cookie.txt',
+                'slot': slot,
+                'slot_label': _slot_label(slot),
+                'cookie_file': _slot_relpath(slot),
+                'message': f'登录成功，{_slot_label(slot)} Cookie 已写入 {_slot_relpath(slot)}',
             }, "登录成功")
         if code == 800:
             return APIResponse.success({'status': 'expired', 'logged_in': False})
@@ -594,9 +790,10 @@ def login_qr_check():
 
 @app.route('/api/login/cookie', methods=['POST'])
 def login_cookie_import():
-    """手动导入 Cookie 并写入 cookie.txt"""
+    """手动导入 Cookie 并按 slot 写入主账号或子账号文件"""
     try:
         data = request.get_json(silent=True) or request.form.to_dict() or {}
+        slot = _normalize_slot(data.get('slot'))
         raw = str(data.get('cookie', '')).strip()
         mode = str(data.get('mode', 'auto')).strip().lower()
         raw = re.sub(r'^\s*cookie\s*:\s*', '', raw, flags=re.I).strip()
@@ -618,11 +815,14 @@ def login_cookie_import():
         if not cleaned.get('MUSIC_U'):
             return APIResponse.error("未识别到 MUSIC_U，请粘贴完整 Cookie 或仅粘贴 MUSIC_U 的值", 400)
 
-        _save_cookies_to_file(cleaned)
+        _save_cookies_to_file(cleaned, slot=slot)
         return APIResponse.success({
             'logged_in': True,
+            'slot': slot,
+            'slot_label': _slot_label(slot),
+            'cookie_file': _slot_relpath(slot),
             'cookie_count': len(cleaned) + 2,
-            'message': 'Cookie 已保存到 cookie.txt',
+            'message': f'Cookie 已保存到{_slot_label(slot)}（{_slot_relpath(slot)}）',
         }, "Cookie 导入成功")
     except Exception as e:
         api_service.logger.error(f"导入 Cookie 异常: {e}")
@@ -669,8 +869,9 @@ def login_captcha_sent():
 
 @app.route('/api/login/cellphone', methods=['POST'])
 def login_cellphone():
-    """手机号 + 短信验证码登录，成功后自动写入 cookie.txt"""
+    """手机号 + 短信验证码登录，成功后按 slot 写入主账号或子账号"""
     data = request.get_json(silent=True) or request.form.to_dict() or {}
+    slot = _normalize_slot(data.get('slot'))
     phone = re.sub(r'\D', '', str(data.get('phone', '')))
     country = re.sub(r'\D', '', str(data.get('countrycode', '86'))) or '86'
     captcha = re.sub(r'\D', '', str(data.get('captcha', '')))
@@ -682,14 +883,17 @@ def login_cellphone():
     try:
         manager = SMSLoginManager()
         info = manager.login_with_captcha(phone, captcha, country)
-        _save_cookies_to_file(info['cookies'])
+        _save_cookies_to_file(info['cookies'], slot=slot)
         with sms_send_lock:
             sms_send_times.pop(f"{country}:{phone}", None)
         return APIResponse.success({
             'logged_in': True,
+            'slot': slot,
+            'slot_label': _slot_label(slot),
+            'cookie_file': _slot_relpath(slot),
             'nickname': info.get('nickname', ''),
             'userId': info.get('userId', ''),
-            'message': '登录成功，Cookie 已写入 cookie.txt',
+            'message': f'登录成功，{_slot_label(slot)} Cookie 已写入 {_slot_relpath(slot)}',
         }, "登录成功")
     except APIException as e:
         api_service.logger.warning(f"手机验证码登录失败: {e}")
@@ -701,11 +905,17 @@ def login_cellphone():
 
 @app.route('/api/login/logout', methods=['POST'])
 def login_logout():
-    """清除 cookie.txt 中的登录 Cookie"""
+    """清除指定账号（默认主账号）的登录 Cookie"""
     try:
-        with cookie_write_lock:
-            COOKIE_FILE.write_text("", encoding="utf-8")
-        return APIResponse.success({'logged_in': False}, "已清除 Cookie")
+        data = request.get_json(silent=True) or request.form.to_dict() or {}
+        slot = _normalize_slot(data.get('slot'))
+        _clear_account_cookies(slot)
+        return APIResponse.success({
+            'logged_in': False,
+            'slot': slot,
+            'slot_label': _slot_label(slot),
+            'message': f'已清除{_slot_label(slot)} Cookie',
+        }, f"已清除{_slot_label(slot)} Cookie")
     except Exception as e:
         api_service.logger.error(f"清除 Cookie 异常: {e}")
         return APIResponse.error(f"清除 Cookie 失败: {str(e)}", 500)
@@ -715,8 +925,8 @@ def login_logout():
 def health_check():
     """健康检查API"""
     try:
-        # 检查 Cookie 状态：直接读 cookie.txt
-        cookies = load_cookies()
+        # 检查当前生效账号的 Cookie 状态（主账号无 VIP 时可能是子账号）
+        cookies = api_service._get_cookies()
         cookie_status = 'valid' if cookies else 'invalid'
 
         health_info = {
@@ -1102,7 +1312,7 @@ def download_music_api():
             # 使用优化后的下载器下载
             try:
                 download_result = api_service.downloader.download_music_file(
-                    music_id, quality
+                    music_id, quality, cookies
                 )
                 
                 if not download_result.success:
@@ -1171,12 +1381,13 @@ def api_info():
                 '/playlist': 'GET/POST - 获取歌单详情',
                 '/album': 'GET/POST - 获取专辑详情',
                 '/download': 'GET/POST - 下载音乐',
-                '/api/login/status': 'GET - 查询 Cookie 登录状态',
+                '/api/login/status': 'GET - 查询当前账号登录状态',
+                '/api/accounts/status': 'GET - 查询主账号/子账号状态与 VIP',
                 '/api/login/qr': 'GET/POST - 生成扫码登录二维码',
-                '/api/login/qr/status': 'GET - 轮询扫码状态并保存 Cookie',
-                '/api/login/cookie': 'POST - 手动导入 Cookie 并写入 cookie.txt',
+                '/api/login/qr/status': 'GET - 轮询扫码状态并保存 Cookie（可传 slot=main/sub）',
+                '/api/login/cookie': 'POST - 手动导入 Cookie 并写入对应账号（可传 slot=main/sub）',
                 '/api/login/captcha/sent': 'POST - 发送手机登录验证码',
-                '/api/login/cellphone': 'POST - 手机号验证码登录并写入 cookie.txt',
+                '/api/login/cellphone': 'POST - 手机号验证码登录并写入对应账号（可传 slot=main/sub）',
                 '/api/info': 'GET - API信息'
             },
             'supported_qualities': [

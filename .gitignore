@@ -1,6 +1,7 @@
 # 本地配置与登录凭据（切勿提交）
 cookie.txt
 cookie.*.txt
+accounts/
 
 # 运行产物
 downloads/
