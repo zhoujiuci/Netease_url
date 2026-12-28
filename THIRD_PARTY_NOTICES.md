@@ -7,6 +7,7 @@
 | `static/bootstrap.min.css`、`static/bootstrap.bundle.min.js` | Bootstrap | 5.1.3 | MIT License | Copyright (c) 2011-2021 The Bootstrap Authors |
 | `static/jquery.min.js` | jQuery | 3.7.1 | MIT License | Copyright OpenJS Foundation and other contributors |
 | `static/APlayer.min.css`、`static/APlayer.min.js` | APlayer | 1.10.1 | MIT License | Copyright (c) DIYgod |
+| `static/vendor/glass-hq/*` | Glass HQ Liquid Glass（`@glass-hq/liquid-glass`） | 0.1.3 | MIT License | Copyright (c) 2026 Glass HQ |
 
 ## MIT License 通用条款
 

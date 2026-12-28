@@ -29,7 +29,7 @@
 - **主账号 / 子账号自动切换**：登录页会显示两个账号的登录状态、昵称和 VIP 标签，以及 VIP 剩余天数（如「VIP 还有 12 天到期」）或已过期天数（如「VIP 已过期 5 天」）；**主账号没有 VIP 时会自动切换到有 VIP 的子账号** 解析和下载；两个账号都没有 VIP 时仍使用主账号，并在登录页提示高音质可能不可用。登录前可选择「本次登录保存到：主账号 / 子账号」，Cookie 导入、二维码扫码和手机验证码都会按所选槽位保存。
 - **Cookie 导入**：支持自动识别「完整 Cookie」和「仅 MUSIC_U 值」，也可以选择对应格式后导入。
 - **顶部功能标签栏**：功能切换由下拉框改为顶部横向标签栏（歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载），当前选中项带红色下划线高亮。
-- **前端依赖本地化**：Bootstrap、jQuery、APlayer 放入 `static/` 目录本地加载，不依赖外网 CDN。
+- **前端依赖本地化**：Bootstrap、jQuery、APlayer 放入 `static/` 目录本地加载，不依赖外网 CDN。顶栏液态玻璃额外接入 MIT 协议的 `@glass-hq/liquid-glass`（放在 `static/vendor/glass-hq/`），支持 WebGL2 的现代浏览器启用真实折射液态玻璃，不支持的环境自动回退到 CSS 毛玻璃。
 - **其他**：补充 `.gitignore`、`THIRD_PARTY_NOTICES.md`，并更新 README 与使用文档。
 
 ## 功能特性
@@ -71,7 +71,7 @@ Netease_url/
 │   ├── index.html          # Web 主页（多主题皮肤 + 顶部标签栏）
 │   ├── login.html          # 网易云账号登录页（主/子账号 + 扫码/手机验证码/Cookie 导入）
 │   └── web_login.html      # 网页访问保护页（仅 Docker 部署默认启用）
-├── static/                 # 本地前端依赖（Bootstrap / jQuery / APlayer）
+├── static/                 # 本地前端依赖（Bootstrap / jQuery / APlayer / Glass-HQ）
 ├── docker/                 # Docker 部署配置
 │   ├── Dockerfile
 │   └── docker-compose.yml
@@ -270,5 +270,5 @@ volumes:
 
 - 本项目基于 [Suxiaoqinx/Netease_url](https://github.com/Suxiaoqinx/Netease_url) 修改，原项目采用 MIT License，Copyright (c) 2024 Suxiaoqinx，见 [LICENSE](./LICENSE)。
 - 原项目作者另有独立开发的线上体验站（闭源），不属于本仓库 MIT 代码范围。
-- 前端依赖 Bootstrap、jQuery、APlayer 均为 MIT License，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+- 前端依赖 Bootstrap、jQuery、APlayer、Glass HQ Liquid Glass（`@glass-hq/liquid-glass`）均为 MIT License，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
 - 感谢原作者 [Suxiaoqinx](https://github.com/Suxiaoqinx) 及 [Ravizhan](https://github.com/ravizhan)。

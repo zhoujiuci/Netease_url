@@ -6,6 +6,7 @@
     <title>网易云音乐工具箱</title>
     <link href="../static/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="../static/APlayer.min.css">
+    <link rel="stylesheet" href="../static/vendor/glass-hq/styles.css">
     <script>
         // 尽早应用已保存的主题，避免刷新时闪白
         (function () {
@@ -309,10 +310,11 @@
                 linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 42%);
             opacity: .58;
         }
-        .skin-bar > *,
-        .login-entry > * {
+        .skin-bar > :not([data-lg-layer]),
+        .login-entry > :not([data-lg-layer]),
+        .mode-tabs > :not([data-lg-layer]) {
             position: relative;
-            z-index: 1;
+            z-index: 3;
         }
         .skin-bar {
             display: flex;
@@ -681,9 +683,18 @@
             backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
             -webkit-backdrop-filter: blur(24px) saturate(190%) brightness(1.04);
         }
-        .mode-tabs > * {
-            position: relative;
-            z-index: 1;
+        /* 启用 Glass-HQ 液态玻璃后，画布接管玻璃背景，保留 CSS 边框高光作为兜底与轮廓 */
+        html.glass-hq-ready .skin-bar,
+        html.glass-hq-ready .login-entry,
+        html.glass-hq-ready .mode-tabs {
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+        }
+        html.glass-hq-ready .skin-bar::before,
+        html.glass-hq-ready .login-entry::before,
+        html.glass-hq-ready .mode-tabs::before {
+            display: none;
         }
         .mode-tab {
             position: relative;
@@ -1023,6 +1034,11 @@
                 $('.skin-btn').removeClass('is-active')
                     .filter('[data-theme="' + theme + '"]').addClass('is-active');
                 try { localStorage.setItem('netease_theme', theme); } catch (e) {}
+                if (window.__glassHqApi) {
+                    window.requestAnimationFrame(function () {
+                        try { window.__glassHqApi.refreshGlass(); } catch (e) {}
+                    });
+                }
             }
             applyTheme(document.documentElement.getAttribute('data-theme') || 'netease-dark');
             $('#skin-bar').on('click', '.skin-btn', function() {
@@ -1591,6 +1607,30 @@
                 });
             });
         });
+    </script>
+    <script>
+        // 渐进增强：支持 WebGL2 的现代浏览器用 Glass-HQ 渲染真实折射液态玻璃，否则继续使用 CSS 毛玻璃
+        (function () {
+            if (!('OffscreenCanvas' in window)) return;
+            var testCanvas = document.createElement('canvas');
+            if (!testCanvas.getContext || !testCanvas.getContext('webgl2')) return;
+            if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('color', 'light-dark(#fff, #000)')) return;
+            var targets = document.querySelectorAll('.skin-bar, .login-entry, .mode-tabs');
+            if (!targets.length) return;
+            import('/static/vendor/glass-hq/index.js').then(function (mod) {
+                try {
+                    targets.forEach(function (el) {
+                        mod.glass(el, { radius: 'capsule', interactive: false });
+                    });
+                    window.__glassHqApi = mod;
+                    document.documentElement.classList.add('glass-hq-ready');
+                } catch (e) {
+                    console.warn('Liquid Glass 初始化失败，继续使用 CSS 毛玻璃：', e);
+                }
+            }).catch(function (e) {
+                console.warn('Liquid Glass 加载失败，继续使用 CSS 毛玻璃：', e);
+            });
+        })();
     </script>
 </body>
 </html>
