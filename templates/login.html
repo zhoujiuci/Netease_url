@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="netease-dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>网易云音乐登录 - 网易云音乐工具箱</title>
+    <link href="../static/bootstrap.min.css" rel="stylesheet">
+    <script>
+        (function () {
+            var themes = ['netease-dark', 'light-fresh', 'vinyl-retro'];
+            var saved = 'netease-dark';
+            try { saved = localStorage.getItem('netease_theme') || 'netease-dark'; } catch (e) {}
+            if (themes.indexOf(saved) === -1) saved = 'netease-dark';
+            document.documentElement.setAttribute('data-theme', saved);
+        })();
+    </script>
+    <style>
+        :root,
+        [data-theme="netease-dark"] {
+            --bg: #0f1116;
+            --bg-decor:
+                radial-gradient(900px 520px at 88% -12%, rgba(230, 0, 38, 0.30), transparent 62%),
+                radial-gradient(760px 460px at -8% 108%, rgba(230, 0, 38, 0.13), transparent 60%),
+                linear-gradient(180deg, #101218 0%, #0b0c10 100%);
+            --text: #f2f3f5;
+            --text-muted: #9aa1ad;
+            --placeholder: #6f7682;
+            --card-bg: rgba(27, 29, 37, 0.88);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --card-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+            --surface-2: rgba(255, 255, 255, 0.05);
+            --input-bg: rgba(255, 255, 255, 0.06);
+            --input-border: rgba(255, 255, 255, 0.12);
+            --option-bg: #1b1d25;
+            --accent: #e60026;
+            --accent-2: #ff4257;
+            --accent-grad: linear-gradient(135deg, #ff3b52 0%, #d0021f 100%);
+            --accent-glow: rgba(230, 0, 38, 0.35);
+            --card-radius: 16px;
+            --font-heading: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --logo-radius: 12px;
+            --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239aa1ad' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+        [data-theme="light-fresh"] {
+            --bg: #f4f6fa;
+            --bg-decor:
+                radial-gradient(900px 520px at 90% -10%, rgba(255, 66, 87, 0.10), transparent 62%),
+                radial-gradient(700px 460px at -10% 100%, rgba(120, 170, 255, 0.12), transparent 60%),
+                linear-gradient(180deg, #fbfcff 0%, #f1f4f9 100%);
+            --text: #1d2129;
+            --text-muted: #6b7280;
+            --placeholder: #a0a7b3;
+            --card-bg: rgba(255, 255, 255, 0.96);
+            --card-border: rgba(15, 23, 42, 0.07);
+            --card-shadow: 0 14px 36px rgba(20, 30, 60, 0.08);
+            --surface-2: #f7f8fb;
+            --input-bg: #ffffff;
+            --input-border: #dfe3ea;
+            --option-bg: #ffffff;
+            --accent: #e60026;
+            --accent-2: #e60026;
+            --accent-grad: linear-gradient(135deg, #ff4b5c 0%, #e60026 100%);
+            --accent-glow: rgba(230, 0, 38, 0.22);
+            --card-radius: 18px;
+            --font-heading: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --logo-radius: 14px;
+            --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+        [data-theme="vinyl-retro"] {
+            --bg: #17110c;
+            --bg-decor:
+                radial-gradient(900px 520px at 86% -12%, rgba(196, 128, 62, 0.22), transparent 62%),
+                radial-gradient(720px 460px at -6% 106%, rgba(163, 42, 30, 0.18), transparent 60%),
+                linear-gradient(180deg, #1d150f 0%, #120d09 100%);
+            --text: #f3e7d3;
+            --text-muted: #b7a58b;
+            --placeholder: #8a7862;
+            --card-bg: rgba(38, 27, 19, 0.92);
+            --card-border: rgba(214, 178, 120, 0.22);
+            --card-shadow: 0 20px 50px rgba(0, 0, 0, 0.50);
+            --surface-2: rgba(255, 232, 190, 0.06);
+            --input-bg: rgba(255, 232, 190, 0.06);
+            --input-border: rgba(214, 178, 120, 0.24);
+            --option-bg: #261b13;
+            --accent: #b3261e;
+            --accent-2: #d4523c;
+            --accent-grad: linear-gradient(135deg, #c9452f 0%, #8f1c16 100%);
+            --accent-glow: rgba(179, 38, 30, 0.35);
+            --card-radius: 12px;
+            --font-heading: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun", serif;
+            --font-body: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            --logo-radius: 50%;
+            --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b7a58b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+        }
+
+        html { scroll-behavior: smooth; }
+        body {
+            background-color: var(--bg);
+            background-image: var(--bg-decor);
+            background-attachment: fixed;
+            color: var(--text);
+            font-family: var(--font-body);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color .25s ease, color .25s ease;
+        }
+        .page-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 24px 16px 40px;
+            flex: 1 0 auto;
+        }
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: inherit;
+            text-decoration: none;
+        }
+        .brand:hover { color: inherit; }
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--logo-radius);
+            background: var(--accent-grad);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            line-height: 1;
+            box-shadow: 0 8px 20px var(--accent-glow);
+            flex-shrink: 0;
+        }
+        [data-theme="vinyl-retro"] .brand-logo {
+            background: radial-gradient(circle at center, #d4523c 0 26%, #1a130e 27% 100%);
+            box-shadow: 0 0 0 1px rgba(214, 178, 120, 0.35), 0 8px 20px rgba(0, 0, 0, 0.5);
+        }
+        .brand-title {
+            font-family: var(--font-heading);
+            font-size: 1.4rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin: 0;
+        }
+        .brand-sub {
+            font-size: .78rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .skin-bar {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 6px;
+            background: var(--surface-2);
+            border: 1px solid var(--card-border);
+            border-radius: 999px;
+        }
+        .skin-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: .78rem;
+            cursor: pointer;
+            transition: all .18s ease;
+        }
+        .skin-btn:hover { background: var(--input-bg); color: var(--text); }
+        .skin-btn.is-active {
+            background: var(--accent-grad);
+            color: #fff;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--card-border);
+            background: var(--surface-2);
+            color: var(--text);
+            text-decoration: none;
+            font-size: .82rem;
+            transition: all .18s ease;
+        }
+        .back-link:hover { color: var(--accent-2); border-color: var(--accent-2); }
+
+        .login-card {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: var(--card-radius);
+            box-shadow: var(--card-shadow);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 26px 26px 22px;
+        }
+        .card-head h2 {
+            font-family: var(--font-heading);
+            font-size: 1.32rem;
+            font-weight: 700;
+            margin: 0 0 6px;
+        }
+        .card-sub {
+            color: var(--text-muted);
+            font-size: .82rem;
+            margin-bottom: 14px;
+        }
+        .account-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: var(--surface-2);
+            border: 1px solid var(--card-border);
+            font-size: .8rem;
+            color: var(--text-muted);
+            margin-bottom: 16px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8a929f;
+            flex-shrink: 0;
+        }
+        .status-dot.is-online {
+            background: #35c878;
+            box-shadow: 0 0 0 3px rgba(53, 200, 120, 0.18);
+        }
+        .link-btn {
+            margin-left: auto;
+            border: 0;
+            background: transparent;
+            color: var(--accent-2);
+            font-size: .78rem;
+            padding: 0;
+            cursor: pointer;
+        }
+        .link-btn:hover { text-decoration: underline; }
+
+        .method-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 12px;
+            background: var(--surface-2);
+            border: 1px solid var(--card-border);
+            margin-bottom: 18px;
+        }
+        .method-tab {
+            flex: 1;
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: .84rem;
+            padding: 8px 6px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all .18s ease;
+            white-space: nowrap;
+        }
+        .method-tab:hover { color: var(--text); }
+        .method-tab.is-active {
+            background: var(--accent-grad);
+            color: #fff;
+            font-weight: 600;
+            box-shadow: 0 4px 12px var(--accent-glow);
+        }
+
+        .form-label-custom {
+            display: block;
+            font-size: .8rem;
+            color: var(--text-muted);
+            margin: 0 0 6px;
+        }
+        .input-custom {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: .9rem;
+            outline: none;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+        .input-custom::placeholder { color: var(--placeholder); }
+        .input-custom:focus {
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+        select.input-custom {
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: var(--select-arrow);
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            background-size: 14px;
+            padding-right: 36px;
+        }
+        select.input-custom option { background: var(--option-bg); color: var(--text); }
+        .cookie-textarea {
+            min-height: 128px;
+            resize: vertical;
+            line-height: 1.6;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-size: .82rem;
+            margin-bottom: 16px;
+        }
+        #cookie-mode { margin-bottom: 14px; }
+        #cookie-input { margin-bottom: 16px; }
+
+        .qr-layout {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+        .qr-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+        }
+        .qr-box {
+            width: 190px;
+            height: 190px;
+            background: #fff;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+            position: relative;
+            overflow: hidden;
+        }
+        .qr-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .qr-placeholder {
+            color: #777;
+            font-size: .8rem;
+            text-align: center;
+            padding: 8px;
+        }
+        .qr-success-mark {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: #1a9c55;
+            font-weight: 700;
+            font-size: .92rem;
+        }
+        .qr-success-mark .check-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #1a9c55;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            line-height: 1;
+        }
+        .qr-status {
+            margin-top: 12px;
+            text-align: center;
+            font-size: .8rem;
+            color: var(--text-muted);
+            max-width: 190px;
+            line-height: 1.5;
+        }
+        .qr-status.is-success { color: #35c878; font-weight: 600; }
+        .qr-status.is-error { color: #ff6b7a; }
+        .qr-status.is-scanned { color: var(--accent-2); font-weight: 600; }
+        .qr-side { flex: 1; min-width: 0; }
+        .steps {
+            margin: 0 0 16px;
+            padding: 0;
+            list-style: none;
+            counter-reset: step;
+        }
+        .steps li {
+            counter-increment: step;
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: .82rem;
+            color: var(--text);
+            margin-bottom: 9px;
+            line-height: 1.5;
+        }
+        .steps li::before {
+            content: counter(step);
+            flex-shrink: 0;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            color: var(--accent-2);
+            font-size: .72rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1px;
+        }
+
+        .phone-row { display: flex; gap: 8px; margin-bottom: 14px; }
+        .country-select { width: 104px; flex-shrink: 0; padding-left: 10px; }
+        .phone-row input { flex: 1; min-width: 0; }
+        .captcha-row { display: flex; gap: 8px; margin-bottom: 16px; }
+        .captcha-row input { flex: 1; min-width: 0; }
+        #phone-input { margin-bottom: 0; }
+        .send-btn {
+            flex-shrink: 0;
+            white-space: nowrap;
+            min-width: 108px;
+            padding: 9px 12px;
+            font-size: .82rem;
+        }
+        .send-btn:disabled { opacity: .55; cursor: not-allowed; }
+        #send-code-btn { margin-bottom: 0; }
+        #captcha-input { margin-bottom: 0; }
+
+        .btn-accent {
+            width: 100%;
+            background: var(--accent-grad);
+            color: #fff;
+            border: 0;
+            border-radius: 10px;
+            padding: 11px 18px;
+            font-size: .9rem;
+            font-weight: 600;
+            box-shadow: 0 8px 18px var(--accent-glow);
+            transition: transform .15s ease, opacity .15s ease;
+        }
+        .btn-accent:hover { color: #fff; transform: translateY(-1px); }
+        .btn-accent:disabled { opacity: .55; transform: none; cursor: not-allowed; }
+        .btn-ghost {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: transparent;
+            color: var(--text);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 9px 16px;
+            font-size: .84rem;
+            text-decoration: none;
+            transition: all .18s ease;
+        }
+        .btn-ghost:hover { color: var(--accent-2); border-color: var(--accent-2); text-decoration: none; }
+        .btn-ghost:disabled { opacity: .55; cursor: not-allowed; }
+        .panel-msg {
+            margin-top: 12px;
+            font-size: .82rem;
+            line-height: 1.5;
+            min-height: 20px;
+            color: var(--text-muted);
+            word-break: break-word;
+        }
+        .panel-msg.is-success { color: #35c878; }
+        .panel-msg.is-error { color: #ff6b7a; }
+        .hint {
+            margin-top: 12px;
+            color: var(--text-muted);
+            font-size: .75rem;
+            line-height: 1.6;
+        }
+        .card-bottom {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            justify-content: center;
+        }
+        .card-bottom .btn-ghost { width: 100%; }
+
+        .footer {
+            border-top: 1px solid var(--card-border);
+            color: var(--text-muted);
+            text-align: center;
+            font-size: .78rem;
+            padding: 16px;
+            flex-shrink: 0;
+        }
+        .footer a { color: var(--accent-2); text-decoration: none; }
+        .footer a:hover { text-decoration: underline; }
+        .spinner {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(120, 120, 120, 0.25);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .d-none { display: none !important; }
+        @media (max-width: 520px) {
+            .login-card { padding: 20px 16px 18px; }
+            .qr-layout { flex-direction: column; gap: 16px; }
+            .qr-side { text-align: center; }
+            .steps { text-align: left; }
+            .method-tab { font-size: .78rem; padding: 8px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <header class="topbar">
+            <a class="brand" href="/">
+                <span class="brand-logo">♪</span>
+                <div>
+                    <h1 class="brand-title">网易云音乐工具箱</h1>
+                    <div class="brand-sub">扫码登录 · 手机验证码 · Cookie 导入</div>
+                </div>
+            </a>
+            <div class="top-actions">
+                <div class="skin-bar" id="skin-bar" role="group" aria-label="主题皮肤">
+                    <button type="button" class="skin-btn is-active" data-theme="netease-dark">深色网易红</button>
+                    <button type="button" class="skin-btn" data-theme="light-fresh">浅色清爽</button>
+                    <button type="button" class="skin-btn" data-theme="vinyl-retro">黑胶复古</button>
+                </div>
+                <a class="back-link" href="/">← 返回主页</a>
+            </div>
+        </header>
+
+        <main class="login-card">
+            <div class="card-head">
+                <h2>网易云音乐登录</h2>
+                <div class="card-sub">三种方式任选其一，登录成功后 Cookie 会自动写入项目根目录的 <code>cookie.txt</code></div>
+            </div>
+
+            <div class="account-bar">
+                <span class="status-dot" id="status-dot"></span>
+                <span id="login-status-text">正在检查登录状态...</span>
+                <button type="button" class="link-btn" id="logout-btn" style="display:none;">清除登录</button>
+            </div>
+
+            <div class="method-tabs" id="method-tabs" role="tablist" aria-label="登录方式">
+                <button type="button" class="method-tab is-active" data-panel="cookie">Cookie 导入</button>
+                <button type="button" class="method-tab" data-panel="qr">二维码扫码</button>
+                <button type="button" class="method-tab" data-panel="phone">手机验证码</button>
+            </div>
+
+            <!-- Cookie 导入 -->
+            <section class="method-panel" id="panel-cookie">
+                <label class="form-label-custom" for="cookie-mode">Cookie 格式</label>
+                <select id="cookie-mode" class="input-custom">
+                    <option value="auto">自动识别</option>
+                    <option value="full">完整 Cookie</option>
+                    <option value="music_u">仅 MUSIC_U</option>
+                </select>
+
+                <label class="form-label-custom" for="cookie-input">Cookie 内容</label>
+                <textarea id="cookie-input" class="input-custom cookie-textarea" spellcheck="false"
+                    placeholder="粘贴完整 Cookie，例如：MUSIC_U=xxxx; __csrf=xxxx; &#10;或直接粘贴 MUSIC_U 的值"></textarea>
+
+                <button type="button" class="btn-accent" id="cookie-import-btn">验证并导入</button>
+                <div class="panel-msg" id="cookie-msg"></div>
+                <div class="hint">支持自动识别「完整 Cookie」和「仅 MUSIC_U 值」，导入后会覆盖现有 cookie.txt；Cookie 只保存在本机项目中，不会上传到其他地方。</div>
+            </section>
+
+            <!-- 二维码扫码 -->
+            <section class="method-panel d-none" id="panel-qr">
+                <div class="qr-layout">
+                    <div class="qr-panel">
+                        <div class="qr-box">
+                            <div class="qr-placeholder" id="qr-placeholder">
+                                <div class="spinner"></div>
+                                正在获取二维码...
+                            </div>
+                            <img id="qr-image" class="d-none" alt="网易云音乐登录二维码">
+                            <div class="qr-success-mark d-none" id="qr-success">
+                                <span class="check-circle">✓</span>
+                                <span>登录成功</span>
+                            </div>
+                        </div>
+                        <div class="qr-status" id="qr-status">点击刷新二维码获取登录码</div>
+                    </div>
+                    <div class="qr-side">
+                        <ol class="steps">
+                            <li>打开手机上的网易云音乐 App。</li>
+                            <li>点击左上角菜单，选择「扫一扫」扫描二维码。</li>
+                            <li>在手机上确认登录，Cookie 会自动保存。</li>
+                        </ol>
+                        <button type="button" class="btn-ghost w-100" id="refresh-btn">刷新二维码</button>
+                        <div class="panel-msg" id="qr-msg"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 手机验证码登录 -->
+            <section class="method-panel d-none" id="panel-phone">
+                <label class="form-label-custom" for="phone-input">手机号</label>
+                <div class="phone-row">
+                    <select id="country-code" class="input-custom country-select" aria-label="国家/地区区号">
+                        <option value="86">+86</option>
+                        <option value="852">+852</option>
+                        <option value="853">+853</option>
+                        <option value="886">+886</option>
+                        <option value="1">+1</option>
+                    </select>
+                    <input id="phone-input" class="input-custom" type="tel" inputmode="numeric" maxlength="15" placeholder="请输入手机号" autocomplete="tel">
+                </div>
+
+                <label class="form-label-custom" for="captcha-input">验证码</label>
+                <div class="captcha-row">
+                    <input id="captcha-input" class="input-custom" type="text" inputmode="numeric" maxlength="8" placeholder="短信验证码" autocomplete="one-time-code">
+                    <button type="button" class="btn-ghost send-btn" id="send-code-btn">发送验证码</button>
+                </div>
+
+                <button type="button" class="btn-accent" id="phone-login-btn">验证码登录</button>
+                <div class="panel-msg" id="phone-msg"></div>
+                <div class="hint">验证码会发送到你的手机，登录成功后 Cookie 会自动写入 cookie.txt；同一手机号 60 秒内只能发送一次。</div>
+            </section>
+
+            <div class="card-bottom">
+                <a class="btn-ghost" href="/">返回主页</a>
+            </div>
+        </main>
+    </div>
+
+    <footer class="footer">
+        网易云音乐工具箱 &copy; 2025 | Powered by Suxiaoqinx &amp; Bootstrap |
+        <a href="https://github.com/zhoujiuci/Netease_url" target="_blank" rel="noopener">GitHub</a>
+    </footer>
+
+    <script>
+        (function () {
+            var THEMES = ['netease-dark', 'light-fresh', 'vinyl-retro'];
+            var skinBar = document.getElementById('skin-bar');
+
+            function applyTheme(theme) {
+                if (THEMES.indexOf(theme) === -1) theme = 'netease-dark';
+                document.documentElement.setAttribute('data-theme', theme);
+                var btns = skinBar.querySelectorAll('.skin-btn');
+                for (var i = 0; i < btns.length; i++) {
+                    btns[i].classList.toggle('is-active', btns[i].getAttribute('data-theme') === theme);
+                }
+                try { localStorage.setItem('netease_theme', theme); } catch (e) {}
+            }
+            skinBar.addEventListener('click', function (e) {
+                var btn = e.target.closest('.skin-btn');
+                if (btn) applyTheme(btn.getAttribute('data-theme'));
+            });
+            applyTheme(document.documentElement.getAttribute('data-theme') || 'netease-dark');
+
+            function $(id) { return document.getElementById(id); }
+
+            var loggedIn = false;
+            var qrKey = null;
+            var qrPollTimer = null;
+            var qrBusy = false;
+            var qrLoaded = false;
+            var smsTimer = null;
+
+            var qrImage = $('qr-image');
+            var qrPlaceholder = $('qr-placeholder');
+            var qrSuccess = $('qr-success');
+            var qrStatus = $('qr-status');
+            var qrMsg = $('qr-msg');
+            var refreshBtn = $('refresh-btn');
+            var statusDot = $('status-dot');
+            var loginStatusText = $('login-status-text');
+            var logoutBtn = $('logout-btn');
+
+            function setMsg(el, text, type) {
+                el.textContent = text || '';
+                el.className = 'panel-msg' + (type ? ' is-' + type : '');
+            }
+            function setQrStatus(text, cls) {
+                qrStatus.textContent = text;
+                qrStatus.className = 'qr-status' + (cls ? ' ' + cls : '');
+            }
+            function setLoginStatus(isLoggedIn, updatedAt) {
+                loggedIn = !!isLoggedIn;
+                statusDot.classList.toggle('is-online', loggedIn);
+                if (loggedIn) {
+                    loginStatusText.textContent = '已登录' + (updatedAt ? '（Cookie 更新于 ' + updatedAt + '）' : '') + '，Cookie 保存在 cookie.txt';
+                } else {
+                    loginStatusText.textContent = '未登录，请选择下方任一方式登录';
+                }
+                logoutBtn.style.display = loggedIn ? '' : 'none';
+            }
+            function postJson(url, body) {
+                return fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body || {})
+                }).then(function (r) {
+                    return r.json().catch(function () { return null; }).then(function (data) {
+                        return { ok: r.ok, status: r.status, data: data };
+                    });
+                });
+            }
+
+            // ---------- 方式切换 ----------
+            var tabs = document.querySelectorAll('.method-tab');
+            var panels = document.querySelectorAll('.method-panel');
+            function switchPanel(name) {
+                for (var i = 0; i < tabs.length; i++) {
+                    tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-panel') === name);
+                }
+                for (var j = 0; j < panels.length; j++) {
+                    panels[j].classList.toggle('d-none', panels[j].id !== 'panel-' + name);
+                }
+                if (name === 'qr' && !qrKey && !qrPollTimer && !qrLoaded) {
+                    loadQr();
+                }
+            }
+            for (var t = 0; t < tabs.length; t++) {
+                tabs[t].addEventListener('click', function () {
+                    switchPanel(this.getAttribute('data-panel'));
+                });
+            }
+
+            // ---------- 状态 ----------
+            function loadStatus(onFirstLoad) {
+                return fetch('/api/login/status').then(function (r) { return r.json(); }).then(function (res) {
+                    var data = (res && res.success && res.data) ? res.data : {};
+                    setLoginStatus(!!data.logged_in, data.updated_at);
+                    return data;
+                }).catch(function () {
+                    setLoginStatus(false, null);
+                    if (onFirstLoad) loginStatusText.textContent = '无法连接服务，请确认服务已启动';
+                    return {};
+                });
+            }
+
+            // ---------- Cookie 导入 ----------
+            var cookieBtn = $('cookie-import-btn');
+            cookieBtn.addEventListener('click', function () {
+                var input = $('cookie-input');
+                var raw = input.value.trim();
+                var msg = $('cookie-msg');
+                if (!raw) {
+                    setMsg(msg, '请先粘贴 Cookie 内容', 'error');
+                    input.focus();
+                    return;
+                }
+                cookieBtn.disabled = true;
+                cookieBtn.textContent = '验证并导入中...';
+                setMsg(msg, '', '');
+                postJson('/api/login/cookie', {
+                    cookie: raw,
+                    mode: $('cookie-mode').value
+                }).then(function (res) {
+                    if (res.ok && res.data && res.data.success) {
+                        input.value = '';
+                        setMsg(msg, 'Cookie 导入成功，已保存到 cookie.txt', 'success');
+                        loadStatus(false);
+                    } else {
+                        var message = (res.data && res.data.message) ? res.data.message : 'Cookie 导入失败';
+                        setMsg(msg, message, 'error');
+                    }
+                }).catch(function () {
+                    setMsg(msg, '网络异常，请确认服务已启动', 'error');
+                }).finally(function () {
+                    cookieBtn.disabled = false;
+                    cookieBtn.textContent = '验证并导入';
+                });
+            });
+
+            // ---------- 二维码扫码 ----------
+            function stopQrPolling() {
+                if (qrPollTimer) {
+                    clearInterval(qrPollTimer);
+                    qrPollTimer = null;
+                }
+                qrKey = null;
+                qrBusy = false;
+            }
+            function resetQrView() {
+                stopQrPolling();
+                qrSuccess.classList.add('d-none');
+                qrImage.classList.add('d-none');
+                qrImage.removeAttribute('src');
+                qrPlaceholder.classList.remove('d-none');
+                qrPlaceholder.innerHTML = '<div class="spinner"></div>正在获取二维码...';
+                setMsg(qrMsg, '', '');
+                setQrStatus('正在生成二维码...', '');
+            }
+            function showQrPlaceholder(text) {
+                qrSuccess.classList.add('d-none');
+                qrImage.classList.add('d-none');
+                qrPlaceholder.classList.remove('d-none');
+                qrPlaceholder.innerHTML = text;
+            }
+            function loadQr() {
+                resetQrView();
+                qrLoaded = false;
+                fetch('/api/login/qr', { method: 'POST' }).then(function (r) {
+                    return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+                }).then(function (res) {
+                    if (!res.ok || !res.data || !res.data.success) {
+                        var message = (res.data && res.data.message) ? res.data.message : '获取二维码失败';
+                        showQrPlaceholder('二维码获取失败');
+                        setQrStatus('获取二维码失败', 'is-error');
+                        setMsg(qrMsg, message, 'error');
+                        return;
+                    }
+                    qrKey = res.data.data.key;
+                    qrLoaded = true;
+                    qrPlaceholder.classList.add('d-none');
+                    qrImage.src = res.data.data.qr_image;
+                    qrImage.classList.remove('d-none');
+                    setQrStatus('请使用网易云音乐 App 扫描二维码', '');
+                    setMsg(qrMsg, '', '');
+                    qrPollTimer = setInterval(checkQrStatus, 1500);
+                }).catch(function () {
+                    showQrPlaceholder('网络异常，无法获取二维码');
+                    setQrStatus('网络异常', 'is-error');
+                    setMsg(qrMsg, '无法连接服务，请确认服务已启动', 'error');
+                });
+            }
+            function checkQrStatus() {
+                if (!qrKey || qrBusy) return;
+                qrBusy = true;
+                var key = qrKey;
+                fetch('/api/login/qr/status?key=' + encodeURIComponent(key)).then(function (r) {
+                    return r.json().then(function (data) { return { ok: r.ok, data: data }; });
+                }).then(function (res) {
+                    qrBusy = false;
+                    if (key !== qrKey) return;
+                    if (!res.ok || !res.data || !res.data.success) {
+                        var message = (res.data && res.data.message) ? res.data.message : '检查扫码状态失败';
+                        setMsg(qrMsg, message, 'error');
+                        return;
+                    }
+                    var data = res.data.data || {};
+                    if (data.status === 'waiting') {
+                        setQrStatus('请使用网易云音乐 App 扫描二维码', '');
+                        setMsg(qrMsg, '', '');
+                    } else if (data.status === 'scanned') {
+                        setQrStatus('已扫码，请在手机上确认登录', 'is-scanned');
+                        setMsg(qrMsg, '', '');
+                    } else if (data.status === 'expired') {
+                        stopQrPolling();
+                        qrLoaded = false;
+                        showQrPlaceholder('二维码已过期');
+                        setQrStatus('二维码已过期，请点击刷新二维码', 'is-error');
+                    } else if (data.status === 'success') {
+                        stopQrPolling();
+                        qrLoaded = true;
+                        qrSuccess.classList.remove('d-none');
+                        setQrStatus('登录成功，Cookie 已写入 cookie.txt', 'is-success');
+                        setMsg(qrMsg, '登录成功，可以直接返回主页使用', 'success');
+                        setLoginStatus(true, '');
+                        loadStatus(false);
+                    } else if (data.status === 'error') {
+                        stopQrPolling();
+                        qrLoaded = false;
+                        setQrStatus('登录失败，请刷新二维码重试', 'is-error');
+                        setMsg(qrMsg, '登录返回异常状态码：' + (data.code !== undefined ? data.code : '未知'), 'error');
+                    }
+                }).catch(function () {
+                    qrBusy = false;
+                });
+            }
+            refreshBtn.addEventListener('click', loadQr);
+
+            // ---------- 手机验证码登录 ----------
+            var phoneInput = $('phone-input');
+            var captchaInput = $('captcha-input');
+            var countrySelect = $('country-code');
+            var sendCodeBtn = $('send-code-btn');
+            var phoneLoginBtn = $('phone-login-btn');
+            var phoneMsg = $('phone-msg');
+
+            function startSmsCooldown(seconds) {
+                if (smsTimer) clearInterval(smsTimer);
+                var left = seconds;
+                sendCodeBtn.disabled = true;
+                sendCodeBtn.textContent = left + 's 后重试';
+                smsTimer = setInterval(function () {
+                    left -= 1;
+                    if (left <= 0) {
+                        clearInterval(smsTimer);
+                        smsTimer = null;
+                        sendCodeBtn.disabled = false;
+                        sendCodeBtn.textContent = '发送验证码';
+                    } else {
+                        sendCodeBtn.textContent = left + 's 后重试';
+                    }
+                }, 1000);
+            }
+
+            sendCodeBtn.addEventListener('click', function () {
+                var phone = phoneInput.value.replace(/\D/g, '');
+                var countrycode = countrySelect.value;
+                if (!/^\d{6,15}$/.test(phone)) {
+                    setMsg(phoneMsg, '请输入正确的手机号', 'error');
+                    phoneInput.focus();
+                    return;
+                }
+                sendCodeBtn.disabled = true;
+                sendCodeBtn.textContent = '发送中...';
+                setMsg(phoneMsg, '', '');
+                postJson('/api/login/captcha/sent', {
+                    phone: phone,
+                    countrycode: countrycode
+                }).then(function (res) {
+                    if (res.ok && res.data && res.data.success) {
+                        var cooldown = (res.data.data && res.data.data.cooldown) || 60;
+                        setMsg(phoneMsg, '验证码已发送，请查看手机短信', 'success');
+                        startSmsCooldown(cooldown);
+                    } else {
+                        sendCodeBtn.disabled = false;
+                        sendCodeBtn.textContent = '发送验证码';
+                        var message = (res.data && res.data.message) ? res.data.message : '发送验证码失败';
+                        setMsg(phoneMsg, message, 'error');
+                    }
+                }).catch(function () {
+                    sendCodeBtn.disabled = false;
+                    sendCodeBtn.textContent = '发送验证码';
+                    setMsg(phoneMsg, '网络异常，请确认服务已启动', 'error');
+                });
+            });
+
+            phoneLoginBtn.addEventListener('click', function () {
+                var phone = phoneInput.value.replace(/\D/g, '');
+                var countrycode = countrySelect.value;
+                var captcha = captchaInput.value.replace(/\D/g, '');
+                if (!/^\d{6,15}$/.test(phone)) {
+                    setMsg(phoneMsg, '请输入正确的手机号', 'error');
+                    phoneInput.focus();
+                    return;
+                }
+                if (!/^\d{4,8}$/.test(captcha)) {
+                    setMsg(phoneMsg, '请输入正确的短信验证码', 'error');
+                    captchaInput.focus();
+                    return;
+                }
+                phoneLoginBtn.disabled = true;
+                phoneLoginBtn.textContent = '登录中...';
+                setMsg(phoneMsg, '', '');
+                postJson('/api/login/cellphone', {
+                    phone: phone,
+                    countrycode: countrycode,
+                    captcha: captcha
+                }).then(function (res) {
+                    if (res.ok && res.data && res.data.success) {
+                        var data = res.data.data || {};
+                        var nickname = data.nickname ? '：' + data.nickname : '';
+                        captchaInput.value = '';
+                        setMsg(phoneMsg, '登录成功' + nickname + '，Cookie 已写入 cookie.txt', 'success');
+                        setLoginStatus(true, '');
+                        loadStatus(false);
+                    } else {
+                        var message = (res.data && res.data.message) ? res.data.message : '登录失败';
+                        setMsg(phoneMsg, message, 'error');
+                    }
+                }).catch(function () {
+                    setMsg(phoneMsg, '网络异常，请确认服务已启动', 'error');
+                }).finally(function () {
+                    phoneLoginBtn.disabled = false;
+                    phoneLoginBtn.textContent = '验证码登录';
+                });
+            });
+
+            // ---------- 清除登录 ----------
+            logoutBtn.addEventListener('click', function () {
+                if (!confirm('确定要清除 cookie.txt 中的登录信息吗？')) return;
+                postJson('/api/login/logout', {}).then(function (res) {
+                    if (res.ok && res.data && res.data.success) {
+                        setLoginStatus(false, null);
+                        stopQrPolling();
+                        qrLoaded = false;
+                        qrSuccess.classList.add('d-none');
+                        qrImage.classList.add('d-none');
+                        qrPlaceholder.classList.remove('d-none');
+                        qrPlaceholder.innerHTML = '点击刷新二维码';
+                        setQrStatus('点击刷新二维码获取登录码', '');
+                        setMsg(phoneMsg, '', '');
+                        setMsg(qrMsg, '', '');
+                    } else {
+                        alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
+                    }
+                }).catch(function () {
+                    alert('网络异常，请确认服务已启动');
+                });
+            });
+
+            loadStatus(true);
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+Netease_url 修改版说明
+
+基于 https://github.com/Suxiaoqinx/Netease_url 修改。
+
+新增功能：歌单后台批量下载
+- 后端新增接口：
+  POST /playlist/download              创建批量下载任务（参数 id / quality，可选 limit）
+  GET  /playlist/download/status       查询任务进度（参数 task_id）
+  POST /playlist/download/cancel       取消任务（参数 task_id）
+- 前端歌单解析结果卡片右上角新增：音质下拉框 + 「一键下载歌单」按钮
+- 支持进度条、成功/失败计数、当前歌曲、失败列表、取消下载
+- 3 线程并发下载，单首失败自动重试 1 次
+- 文件保存到容器内 /app/downloads（NAS 挂载为 /vol2/1000/MainData/netease-url/downloads）
+- 已存在文件自动跳过，可断点续下
+- 同一时间只允许一个批量任务运行
+
+修改的文件：
+- backend/main.py（新增批量下载任务与接口）
+- templates/index.html（新增一键下载按钮与进度显示）
+
+部署说明：
+- 代码目录挂载到容器 /app，容器启动执行 scripts/entrypoint.sh（运行 backend/main.py；ffmpeg 与 requirements 依赖在镜像构建时安装）
+- cookie.txt 不包含在压缩包中，请自行放入（参考 cookie.txt.example）
+补充说明（前端多主题皮肤）：
+- 主页新增右侧「皮肤栏」，支持三套可切换主题：
+  - 深色网易红（默认）：深色玻璃拟态卡片 + 网易云红渐变
+  - 浅色清爽：白底大圆角 + 红色点缀
+  - 黑胶复古：暗黑暖棕 + 衬线标题
+- 主题选择保存在浏览器 localStorage，刷新后保持；首次访问默认深色网易红
+- 新增主题变量和组件样式，Aplayer 播放器随主题变色
+- 修改文件：templates/index.html
+
+- 前端依赖（Bootstrap / jQuery / APlayer）改为本地 static 目录加载，不再依赖外网 CDN；templates/index.html 使用 ../static/ 引用，Flask 运行与直接双击打开均可正常加载样式
+
+- 功能选择由下拉框改为顶部横向标签栏（歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载），当前选中项下方有红色下划线标记；原 #mode-select 隐藏保留，搜索/列表中的跳转逻辑仍正常联动

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>访问验证 - 网易云音乐工具箱</title>
+    <style>
+        :root {
+            --accent: #e60026;
+            --accent-2: #ff4257;
+            --accent-grad: linear-gradient(135deg, #ff3b52 0%, #d0021f 100%);
+            --text: #f2f3f5;
+            --muted: #9aa1ad;
+            --card-bg: rgba(27, 29, 37, 0.88);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --input-bg: rgba(255, 255, 255, 0.06);
+            --input-border: rgba(255, 255, 255, 0.12);
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
+        body {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            color: var(--text);
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+            background-color: #0f1116;
+            background-image:
+                radial-gradient(900px 520px at 88% -12%, rgba(230, 0, 38, 0.30), transparent 62%),
+                radial-gradient(760px 460px at -8% 108%, rgba(230, 0, 38, 0.13), transparent 60%),
+                linear-gradient(180deg, #101218 0%, #0b0c10 100%);
+            background-attachment: fixed;
+        }
+        .box {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 18px;
+            padding: 34px 30px 28px;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+        .logo {
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            display: grid;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--accent-grad);
+            box-shadow: 0 10px 24px rgba(230, 0, 38, 0.35);
+            font-size: 22px;
+            color: #fff;
+        }
+        .brand h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .brand p {
+            margin: 3px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .title {
+            margin: 0 0 6px;
+            font-size: 17px;
+            font-weight: 600;
+        }
+        .desc {
+            margin: 0 0 22px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        input[type="password"] {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--input-border);
+            background: var(--input-bg);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+        input[type="password"]::placeholder { color: #6f7682; }
+        input[type="password"]:focus {
+            border-color: var(--accent-2);
+            box-shadow: 0 0 0 3px rgba(230, 0, 38, 0.2);
+        }
+        .error {
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(255, 66, 87, 0.35);
+            background: rgba(230, 0, 38, 0.12);
+            color: #ff8b97;
+            font-size: 13px;
+        }
+        button {
+            width: 100%;
+            height: 46px;
+            margin-top: 18px;
+            border: none;
+            border-radius: 10px;
+            background: var(--accent-grad);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 10px 24px rgba(230, 0, 38, 0.3);
+            transition: transform .12s ease, box-shadow .18s ease, filter .18s ease;
+        }
+        button:hover { filter: brightness(1.06); box-shadow: 0 12px 28px rgba(230, 0, 38, 0.4); }
+        button:active { transform: translateY(1px); }
+        .hint {
+            margin: 18px 0 0;
+            text-align: center;
+            color: #7f8794;
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .footer {
+            margin-top: 18px;
+            color: #7f8794;
+            font-size: 12px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <main class="box">
+        <div class="brand">
+            <div class="logo">♪</div>
+            <div>
+                <h1>网易云音乐工具箱</h1>
+                <p>网页访问保护</p>
+            </div>
+        </div>
+        <h2 class="title">请输入访问密码</h2>
+        <p class="desc">当前为服务端部署环境，验证通过后才能进入网站。</p>
+        {% if error %}
+        <div class="error">{{ error }}</div>
+        {% endif %}
+        <form method="post" action="/web-login">
+            <input type="hidden" name="next" value="{{ next_url }}">
+            <label for="password">访问密码</label>
+            <input type="password" id="password" name="password" placeholder="请输入访问密码" autocomplete="current-password" autofocus required>
+            <button type="submit">进入网站</button>
+        </form>
+        <p class="hint">验证状态保存在当前浏览器，7 天内有效</p>
+    </main>
+    <div class="footer">网易云音乐工具箱</div>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# Shell 脚本在 Linux/Docker 中执行，必须保持 LF 换行
+*.sh text eol=lf
+
+# Dockerfile 也统一使用 LF，避免 Windows 检出后换行影响构建
+Dockerfile text eol=lf
