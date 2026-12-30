@@ -5,6 +5,7 @@ accounts/
 
 # 运行产物
 downloads/
+cache/
 logs/
 music_api.log
 *.log

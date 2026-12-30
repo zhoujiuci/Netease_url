@@ -18,8 +18,9 @@ cookie.txt.bak
 cookie.*.txt
 accounts
 
-# 下载文件、日志与临时文件
+# 下载文件、缓存、日志与临时文件
 downloads
+cache
 logs
 *.log
 *.tmp
@@ -27,6 +28,7 @@ logs
 
 # 文档和截图不需要进入运行镜像
 README.md
+CHANGELOG.md
 docs
 THIRD_PARTY_NOTICES.md
 LICENSE

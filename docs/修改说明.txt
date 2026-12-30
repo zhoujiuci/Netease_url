@@ -10,7 +10,7 @@ Netease_url 修改版说明
 - 前端歌单解析结果卡片右上角新增：音质下拉框 + 「一键下载歌单」按钮
 - 支持进度条、成功/失败计数、当前歌曲、失败列表、取消下载
 - 3 线程并发下载，单首失败自动重试 1 次
-- 文件保存到容器内 /app/downloads（NAS 挂载为 /vol2/1000/MainData/netease-url/downloads）
+- 文件保存到 downloads/netease/（容器内 /app/downloads/netease，NAS 路径按实际 volume 挂载）
 - 已存在文件自动跳过，可断点续下
 - 同一时间只允许一个批量任务运行
 
@@ -22,7 +22,7 @@ Netease_url 修改版说明
 - 代码目录挂载到容器 /app，容器启动执行 scripts/entrypoint.sh（运行 backend/main.py；ffmpeg 与 requirements 依赖在镜像构建时安装）
 - cookie.txt 不包含在压缩包中，请自行放入（参考 cookie.txt.example）
 补充说明（前端多主题皮肤）：
-- 主页新增右侧「皮肤栏」，支持三套可切换主题：
+- 主页新增右侧「皮肤栏」，支持三套可切换主题（后续已扩展为四套，见下方）：
   - 深色网易红（默认）：深色玻璃拟态卡片 + 网易云红渐变
   - 浅色清爽：白底大圆角 + 红色点缀
   - 黑胶复古：暗黑暖棕 + 衬线标题
@@ -33,3 +33,13 @@ Netease_url 修改版说明
 - 前端依赖（Bootstrap / jQuery / APlayer）改为本地 static 目录加载，不再依赖外网 CDN；templates/index.html 使用 ../static/ 引用，Flask 运行与直接双击打开均可正常加载样式
 
 - 功能选择由下拉框改为顶部横向标签栏（歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载），当前选中项下方有红色下划线标记；原 #mode-select 隐藏保留，搜索/列表中的跳转逻辑仍正常联动
+
+后续同步说明（v2.0.0 ~ v2.1.0）：
+- 账号体系升级为 1 个主账号 + 最多 5 个子账号（主账号没有 VIP 时自动切换到有 VIP 的子账号），登录页展示 VIP 剩余/过期天数，支持扫码、手机验证码、Cookie 导入
+- 新增「我的歌单」只读同步页签，支持歌单分页（默认 20 条/页，可选 20/50/100/200/500 或自定义 1-2000）及整张歌单后台批量下载
+- 新增网页访问保护（Docker 默认开启，默认密码 netease-url，7 天会话）
+- 新增四套主题皮肤（深色网易红 / 浅色清爽 / 黑胶复古 / 极光蓝）、顶部液态玻璃（Glass-HQ，MIT）及本地化前端资源
+- 新增 SQLite/MySQL 数据库缓存：头像/封面图片缓存（默认上限 1GB）、搜索/解析/我的歌单等接口结果缓存（默认上限 512MB）、自动清理、强制刷新、切换页签保留结果；新增接口 /api/image-cache、/api/cache/stats
+- 下载目录统一为 downloads/netease/（容器内 /app/downloads/netease），支持子目录自动创建；已存在同名文件自动跳过
+- 新增根目录 VERSION 与 CHANGELOG.md，后端接口和三个页面页脚统一显示当前版本号
+- 详细更新见根目录 CHANGELOG.md、README.md 与 docs/使用文档.md

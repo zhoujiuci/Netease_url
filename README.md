@@ -2,9 +2,11 @@
 
 基于 [Suxiaoqinx/Netease_url](https://github.com/Suxiaoqinx/Netease_url)（MIT License）修改的个人自用版本，仅供学习交流，请勿用于商业用途或侵犯音乐版权。
 
-纯网易云音乐单音源：支持歌曲搜索、单曲解析、歌单解析、专辑解析、音乐下载，并包含**网页登录（扫码 / 手机验证码 / Cookie 导入）**、**1 个主账号 + 最多 5 个子账号 VIP 自动切换**、**「我的歌单」只读同步与自动头像**、**歌单曲目分页**、**歌单后台批量下载**、**多主题皮肤**、**顶部功能标签栏**和**液态玻璃顶栏**。
+纯网易云音乐单音源：支持歌曲搜索、单曲解析、歌单解析、专辑解析、音乐下载，并包含**网页登录（扫码 / 手机验证码 / Cookie 导入）**、**1 个主账号 + 最多 5 个子账号 VIP 自动切换**、**「我的歌单」只读同步与自动头像**、**歌单曲目分页**、**歌单后台批量下载**、**多主题皮肤**、**顶部功能标签栏**、**液态玻璃顶栏**和**数据库缓存（默认 SQLite，可切换 MySQL）**。
 
-[使用文档](./docs/使用文档.md) · [修改说明](./docs/修改说明.txt)
+当前版本：**v2.1.0**
+
+[使用文档](./docs/使用文档.md) · [更新日志](./CHANGELOG.md) · [修改说明](./docs/修改说明.txt)
 
 ## 界面预览
 
@@ -26,6 +28,8 @@
 - **四套主题皮肤**：深色网易红（默认）、浅色清爽、黑胶复古、极光蓝；皮肤栏位置固定，选择保存在浏览器 `localStorage`（键名 `netease_theme`）。
 - **顶栏液态玻璃**：首页与登录页顶栏统一宽度，接入 MIT 协议的 `@glass-hq/liquid-glass`（位于 `static/vendor/glass-hq/`），支持 WebGL2 的浏览器显示真实折射液态玻璃，不支持时回退为 CSS 毛玻璃。
 - **前端依赖本地化**：Bootstrap、jQuery、APlayer 放入 `static/` 本地加载，不依赖外网 CDN。
+- **缓存状态提示**：主页面顶部显示缓存提示与「强制刷新（忽略缓存）」开关；切换歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析页签后保留上一次结果。
+- **页面版本号**：主页、账号登录页和网页访问验证页页脚统一显示当前 `VERSION` 版本号。
 
 ### 账号体系（网易云音乐）
 
@@ -37,9 +41,9 @@
 
 ### 我的歌单（只读同步）
 
-- 第 6 个功能页签「我的歌单」：进入页签或点击「刷新同步」会调用只读接口重新拉取当前生效账号的歌单，不会修改平台上的点赞/收藏。
+- 第 6 个功能页签「我的歌单」：进入页签优先读取 5 分钟缓存；点击「刷新同步」会强制绕过缓存重新拉取当前生效账号的歌单，不会修改平台上的点赞/收藏。
 - 分组展示：**我喜欢的音乐**、**我创建的歌单**、**我收藏的歌单**。
-- **自动头像**：标题左侧圆形头像自动读取当前生效账号头像，自动升级为 HTTPS 并使用 `referrerpolicy="no-referrer"`，加载失败时回退为昵称首字或「♪」。
+- **自动头像**：标题左侧圆形头像自动读取当前生效账号头像，图片通过站内 `/api/image-cache` 缓存；加载失败时回退为昵称首字或「♪」。
 - 点击任意歌单即可加载其全部曲目到歌单解析结果卡片，可播放、单曲下载或一键下载整张歌单。
 
 ### 歌单解析、分页与下载
@@ -49,6 +53,22 @@
 - **一键下载歌单**：下载的是**整张歌单**而不是当前页；例如歌单有 1000 首，即使每页设为 20 条，也会全部下载。后台 3 线程并发，单首失败自动重试 1 次，支持进度轮询、成功/失败计数、失败列表和取消任务；同一时间只运行一个批量任务，关闭页面任务仍继续。
 - **音乐下载**：单曲下载后用 ffmpeg 写入标题、歌手、专辑、封面等元数据（未安装 ffmpeg 时跳过元数据写入）。
 - **下载目录**：单曲下载与整张歌单批量下载统一保存到 `downloads/netease/`；文件名为 `歌手 - 歌名.ext`，同名文件已存在时跳过。
+
+### 缓存（默认 SQLite，可切换 MySQL）
+
+- **存储后端**：默认使用 SQLite，数据库文件为 `cache/cache.db`，重启服务/Docker 容器后仍保留；在环境变量中配置完整的 `CACHE_MYSQL_HOST`、`CACHE_MYSQL_USER`、`CACHE_MYSQL_PASSWORD`、`CACHE_MYSQL_DATABASE` 后会自动切换到 MySQL，无需修改代码。也可用 `CACHE_BACKEND=sqlite|mysql` 强制指定。
+- **头像与封面图片缓存**：我的头像、歌单封面、专辑封面、歌曲封面统一通过站内 `/api/image-cache` 接口读取，首次下载后保存到缓存数据库的 `image_cache` 表，之后直接从数据库返回；头像缓存 7 天，封面缓存 30 天，平台图片失效时优先用旧缓存兜底。单张图片最大 20MB，仅允许网易云图片域名，不接受 SVG。图片缓存默认总容量上限 **1GB（`IMAGE_CACHE_MAX_MB=1024`）**。
+- **接口结果缓存**：保存到 `api_cache` 表，按当前生效账号槽位 + Cookie 文件修改时间 + 参数区分，避免主/子账号串缓存：
+  - 歌曲搜索：10 分钟
+  - 单曲解析信息/歌词：24 小时；播放/下载直链只缓存 2 分钟，避免直链过期
+  - 歌单解析：30 分钟
+  - 专辑解析：6 小时
+  - 我的歌单：5 分钟，点击「刷新同步」强制绕过缓存
+  - 音乐下载：复用歌曲信息缓存与已下载音频文件
+- **自动清理**：服务启动时清理一次；读取时发现过期按未命中处理并回源，回源失败优先返回旧缓存；写入后及后台每 10 分钟（`CACHE_CLEANUP_INTERVAL_SEC=600`）清理过期记录，并在总大小超过上限时按最后访问时间删除最久未使用记录到约 90%。SQLite 删除后执行 `incremental_vacuum`；MySQL 删除后空间可复用，可定期执行 `OPTIMIZE TABLE image_cache, api_cache;` 回收表空间。
+- **前端保留结果**：切换歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析页签后，切回时会保留并显示上一次结果；页面顶部「强制刷新（忽略缓存）」勾选后本次操作直接向平台获取最新数据。
+- 接口响应头 `X-Music-Cache` 会显示缓存状态（`HIT` / `MISS` / `REFRESH` / `STALE`），`/api/cache/stats` 可查看当前缓存后端（`sqlite`/`mysql`）、图片/API 缓存占用与最近清理时间；`X-Image-Cache` 显示图片缓存状态。
+- 缓存目录 `cache/` 已加入 `.gitignore` 与 `.dockerignore`；SQLite 模式通过 Docker 卷 `../cache:/app/cache` 持久化，MySQL 模式数据保存在 MySQL 中。
 
 ### 网页访问保护（仅 Docker 默认开启）
 
@@ -60,7 +80,8 @@
 ```text
 Netease_url/
 ├── backend/
-│   ├── main.py             # Flask 主程序：路由、多子账号、我的歌单、歌单批量下载、访问保护
+│   ├── main.py             # Flask 主程序：路由、多子账号、我的歌单、批量下载、缓存接口与访问保护
+│   ├── cache_store.py      # 数据库缓存：默认 SQLite / 可选 MySQL，图片（上限 1GB）与接口结果缓存、自动清理
 │   ├── music_api.py        # 网易云 API、头像/VIP 查询、扫码登录、Cookie 读取
 │   ├── music_downloader.py # 音乐下载与 ffmpeg 元数据写入
 │   └── qr_login.py         # 命令行版二维码登录工具
@@ -83,16 +104,28 @@ Netease_url/
 │                           # 内含 cookie_sub_1.txt ~ cookie_sub_5.txt
 ├── downloads/              # 下载根目录（运行时生成，已忽略）
 │   └── netease/            # 网易云单曲与歌单批量下载文件
+├── cache/                  # 缓存目录（运行时生成，已忽略）
+│   └── cache.db            # SQLite 缓存数据库：image_cache / api_cache 表（WAL 模式可能带 -wal/-shm 文件）
 ├── logs/                   # 运行日志目录（运行时生成，已忽略）
-├── .dockerignore           # 排除 .git/.venv/accounts/downloads/.env 等，避免打进镜像
+├── .dockerignore           # 排除 .git/.venv/accounts/downloads/cache/.env 等，避免打进镜像
 ├── .env                    # 命令行入口环境变量（LEVEL / MODE / URL）
 ├── .gitignore
-├── requirements.txt
+├── requirements.txt        # 网易云、Web 与 MySQL 缓存（pymysql）依赖
 ├── cookie.txt.example      # 网易云主账号 Cookie 示例
 ├── LICENSE                 # MIT License（Copyright (c) 2024 Suxiaoqinx）
 ├── THIRD_PARTY_NOTICES.md  # 第三方库许可说明
+├── VERSION                 # 唯一版本号来源（当前 2.1.0）
+├── CHANGELOG.md            # 版本更新日志
 └── README.md
 ```
+
+## 版本管理
+
+- 项目根目录 `VERSION` 是唯一版本号来源，当前版本为 **`2.1.0`**。
+- 后端启动时读取 `VERSION`：`/health` 与 `/api/info` 的 `version` 字段返回该值，主页、账号登录页、网页访问验证页页脚统一显示当前版本号（如 `v2.1.0`）。
+- 后续每次更新至少递增修订号（`2.1.0 → 2.1.1`）；新增较大功能递增次版本号（`2.1.x → 2.2.0`）；不兼容改动递增主版本号（`2.x.x → 3.0.0`）。
+- Docker 构建时 `VERSION` 随 `COPY . .` 复制到容器 `/app/VERSION`，容器内与本地读取同一份版本号，无需在 Docker 配置中重复填写。
+- 每次更新递增 `VERSION` 的同时，必须在 [`CHANGELOG.md`](./CHANGELOG.md) 顶部新增对应版本的更新日志，记录该版本新增、变更与修复内容。
 
 ## 快速开始
 
@@ -127,7 +160,7 @@ MUSIC_U=你的MUSIC_U值; os=pc; appver=8.9.75;
 
 - 也可以启动服务后打开 `http://localhost:5000/login`，在账号区域点击卡片或「本次登录保存到」选择 **主账号 / 子账号1~5**，再扫码、验证码或导入 Cookie，成功后自动写入对应文件，无需重启。
 - 子账号文件为 `accounts/cookie_sub_1.txt` ~ `accounts/cookie_sub_5.txt`；旧版 `accounts/cookie_sub.txt` 会自动迁移到子账号1。
-- `cookie.txt`、`accounts/`、`downloads/`、`logs/` 均已加入 `.gitignore`，请勿把凭证提交到 GitHub。
+- `cookie.txt`、`accounts/`、`downloads/`、`cache/`、`logs/` 均已加入 `.gitignore`，请勿把凭证提交到 GitHub。
 
 #### 4. 启动服务
 
@@ -163,12 +196,24 @@ services:
       - ../cookie.txt:/app/cookie.txt
       - ../accounts:/app/accounts
       - ../downloads:/app/downloads
+      - ../cache:/app/cache
     environment:
       - WEB_ACCESS_ENABLED=1
       # 建议按需取消下面这行注释并改成自己的密码
       # - WEB_ACCESS_PASSWORD=你的访问密码
       # 可选：固定会话密钥，重启容器后仍保持 7 天访问状态
       # - WEB_SECRET_KEY=请替换成一串随机字符串
+      # 可选：缓存上限与缓存后端（默认 SQLite，配置完整 MySQL 后自动切换）
+      # - IMAGE_CACHE_MAX_MB=1024
+      # - API_CACHE_MAX_MB=512
+      # - CACHE_BACKEND=auto
+      # - CACHE_MYSQL_HOST=192.168.1.10
+      # - CACHE_MYSQL_PORT=3306
+      # - CACHE_MYSQL_USER=music_cache
+      # - CACHE_MYSQL_PASSWORD=你的密码
+      # - CACHE_MYSQL_DATABASE=netease_url_cache
+      # - CACHE_MYSQL_FALLBACK_SQLITE=1
+      # - CACHE_CLEANUP_INTERVAL_SEC=600
     restart: unless-stopped
 ```
 
@@ -185,21 +230,25 @@ docker compose -f docker/docker-compose.yml up -d --build
 - 启动后访问 `http://localhost:5005`，首次会进入 `/web-login`，默认访问密码为 `netease-url`（建议设置 `WEB_ACCESS_PASSWORD`）。
 - 容器名为 `netease-url`，宿主机端口 `5005:5000`。
 - 下载文件保存在容器 `/app/downloads/netease`，对应宿主机挂载目录下 `downloads/netease/`。
-- 根目录 `.dockerignore` 已排除 `.git`、`.idea`、`.venv`、`__pycache__`、`.env`、`cookie.txt`、`accounts/`、`downloads/`、`logs/` 等，不会把本地凭证和环境打进镜像；凭证与下载目录通过挂载卷在运行时注入。
+- 缓存默认保存在容器 `/app/cache/cache.db`（SQLite），对应宿主机 `cache/cache.db`：图片缓存默认上限 1GB，接口结果缓存默认上限 512MB；过期与超量缓存由启动清理、写入后检查及后台每 10 分钟定时清理。配置 MySQL 环境变量后缓存改存 MySQL，已有的旧 SQLite 数据库与旧版 `cache/images/`、`cache/api/` 文件均保留不删除。
+- 容器启动日志会打印当前缓存后端（`SQLite (...)` 或 `MySQL (...)`）；MySQL 配置不完整时继续使用 SQLite，配置完整但连接失败时默认回退 SQLite 并在日志输出警告。
+- 根目录 `.dockerignore` 已排除 `.git`、`.idea`、`.venv`、`__pycache__`、`.env`、`cookie.txt`、`accounts/`、`downloads/`、`cache/`、`logs/` 等，不会把本地凭证、缓存和环境打进镜像；凭证、下载目录与缓存通过挂载卷在运行时注入。
 
 挂载默认使用相对路径（相对于 `docker/` 目录）：
 
 - `../cookie.txt:/app/cookie.txt`：主账号 Cookie 文件，首次启动前把 `cookie.txt.example` 复制为 `cookie.txt`
 - `../accounts:/app/accounts`：子账号 Cookie 目录，保存 `cookie_sub_1.txt` ~ `cookie_sub_5.txt`，会自动创建
 - `../downloads:/app/downloads`：下载根目录，内部自动创建 `netease/`，会自动创建
+- `../cache:/app/cache`：缓存目录，默认 SQLite 数据库为 `/app/cache/cache.db`，保存 `image_cache` 与 `api_cache` 表（图片默认上限 1GB），会自动创建；配置 MySQL 后已有的 SQLite 数据库和旧版 `cache/images`、`cache/api` 保留不删除
 
-如果要把 Cookie、账号或下载目录放到 NAS 等其他位置，只需修改 `volumes` 冒号左侧的宿主机路径，右侧容器内路径保持不变，例如：
+如果要把 Cookie、账号、下载或缓存目录放到 NAS 等其他位置，只需修改 `volumes` 冒号左侧的宿主机路径，右侧容器内路径保持不变，例如：
 
 ```yaml
 volumes:
   - /vol1/1000/Docker/netease-url/cookie.txt:/app/cookie.txt
   - /vol1/1000/Docker/netease-url/accounts:/app/accounts
   - /vol1/1000/Docker/netease-url/downloads:/app/downloads
+  - /vol1/1000/Docker/netease-url/cache:/app/cache
 ```
 
 ### 环境变量说明
@@ -213,8 +262,19 @@ volumes:
 | `MODE` | `api` | 来自 `.env`，传给 `scripts/entrypoint.sh` 的 `--mode` 参数；当前 Web 模式仅保留传递 |
 | `URL` | `http://127.0.0.1:5000` | 来自 `.env`，传给 `scripts/entrypoint.sh` 的 `--url` 参数；当前 Web 模式仅保留传递 |
 | `TZ` | `Asia/Shanghai` | 容器时区，已在 `docker/Dockerfile` 中设置，一般无需修改 |
+| `MUSIC_CACHE_DIR` | `<项目根>/cache` | 仅 SQLite 缓存使用的缓存根目录，数据库文件为其中的 `cache.db` |
+| `CACHE_BACKEND` | `auto` | 缓存后端：`auto` 自动选择（默认 SQLite，配置完整 MySQL 后使用 MySQL）；`sqlite` 强制 SQLite；`mysql` 强制 MySQL（缺少 MySQL 配置会启动失败） |
+| `CACHE_MYSQL_HOST` | 空 | MySQL 地址；与 USER / PASSWORD / DATABASE 四项齐全后自动启用 MySQL |
+| `CACHE_MYSQL_PORT` | `3306` | MySQL 端口 |
+| `CACHE_MYSQL_USER` | 空 | MySQL 用户名 |
+| `CACHE_MYSQL_PASSWORD` | 空 | MySQL 密码 |
+| `CACHE_MYSQL_DATABASE` | 空 | MySQL 数据库名（需提前创建，字符集 `utf8mb4`；表由程序自动创建） |
+| `CACHE_MYSQL_FALLBACK_SQLITE` | `1` | MySQL 配置完整但连接失败时是否回退 SQLite；`0` 表示直接启动失败 |
+| `CACHE_CLEANUP_INTERVAL_SEC` | `600` | 后台定时清理过期/超量缓存的间隔（秒）；启动时也会清理一次，`0` 关闭后台定时清理 |
+| `IMAGE_CACHE_MAX_MB` | `1024` | 图片缓存总容量上限（MB），默认 1024 即 1GB，超出后按最久未使用自动清理到约 90% |
+| `API_CACHE_MAX_MB` | `512` | 接口 JSON 结果缓存总容量上限（MB），默认 512，超出后按最久未使用清理 |
 
-> Docker 镜像基于 `python:3.12-alpine`，已安装 `ffmpeg` 并安装 `requirements.txt`。本项目为纯网易云单音源，不依赖 QQ 音乐相关包，Alpine 基础镜像可正常构建。
+> Docker 镜像基于 `python:3.12-alpine`，已安装 `ffmpeg` 并安装 `requirements.txt`（含 MySQL 缓存依赖 `pymysql`）。本项目为纯网易云单音源，不依赖 QQ 音乐相关包，Alpine 基础镜像可正常构建。
 
 ## Web 界面使用
 
@@ -222,8 +282,10 @@ volumes:
 2. 顶部标签栏切换功能：**歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载 / 我的歌单**。
 3. 右上角「皮肤」栏切换主题：**深色网易红（默认）/ 浅色清爽 / 黑胶复古 / 极光蓝**。
 4. 歌单解析：输入歌单 ID 或歌单链接 → 点击「解析歌单」→ 曲目按每页 20 条分页展示，可在分页栏切换 20/50/100/200/500 条或自定义 1–2000 条；右上角选择音质 → 点击「一键下载歌单」下载整张歌单（不受当前页限制），可查看进度条、成功/失败计数和失败列表，并随时取消。
-5. 「我的歌单」：进入页签或点击「刷新同步」只读同步当前生效账号的「我喜欢的音乐 / 我创建的歌单 / 我收藏的歌单」，标题左侧显示账号头像；点击歌单加载全部曲目，可播放、单曲下载或一键下载整张歌单。
+5. 「我的歌单」：进入页签优先读取 5 分钟缓存，或点击「刷新同步」强制只读同步当前生效账号的「我喜欢的音乐 / 我创建的歌单 / 我收藏的歌单」，标题左侧显示账号头像（经站内图片缓存）；点击歌单加载全部曲目，可播放、单曲下载或一键下载整张歌单。
 6. 单曲/专辑列表中的「解析」「下载」按钮会自动跳转到对应标签页。
+7. 页面顶部提示「已启用缓存」：头像/封面图片上限 1GB；默认 SQLite，配置 MySQL 后自动切换；切换搜索/解析页签会保留上次结果；勾选「强制刷新（忽略缓存）」后本次搜索、解析或下载会绕过缓存直接回源。
+8. 主页、登录页和网页访问验证页页脚显示当前版本号（读取根目录 `VERSION`）。
 
 各功能详细步骤、接口参数和返回示例见 [docs/使用文档.md](./docs/使用文档.md)。
 
@@ -242,7 +304,7 @@ volumes:
 
 | 接口 | 方法 | 说明 |
 |---|---|---|
-| `/health` | GET | 健康检查，返回 Cookie 状态与下载根目录 |
+| `/health` | GET | 健康检查，返回 Cookie 状态、下载根目录与版本号 |
 | `/search` | GET / POST | 搜索歌曲（`keyword`/`keywords`/`q`，`limit`） |
 | `/song` | GET / POST | 解析单曲（`id`/`url`，`level`，`type`=url/name/lyric/json） |
 | `/playlist` | GET / POST | 解析歌单（`id`） |
@@ -253,14 +315,16 @@ volumes:
 | `/download` | GET / POST | 下载单曲文件或返回 JSON（`id`、`quality`、`format`=file/json） |
 | `/api/accounts/status` | GET | 查询主账号 / 子账号1~5 的登录状态、VIP 状态、当前生效账号与 `sub_count`/`can_add_sub`（`?refresh=1` 强制刷新） |
 | `/api/login/status` | GET | 查询当前生效账号的登录状态（兼容旧接口） |
-| `/api/netease/my/playlists` | GET | 只读同步当前生效账号资料、头像及「我喜欢的音乐 / 我创建的歌单 / 我收藏的歌单」 |
+| `/api/netease/my/playlists` | GET | 只读同步当前生效账号资料、头像及「我喜欢的音乐 / 我创建的歌单 / 我收藏的歌单」（`?refresh=1` 绕过缓存） |
+| `/api/image-cache` | GET | 头像/封面图片缓存代理（`url`、`source`、`kind`=avatar/cover），首次下载写入缓存数据库，后续直接返回 |
+| `/api/cache/stats` | GET | 查看缓存后端（`backend` 为 `sqlite` 或 `mysql`）、图片/API 缓存占用（图片默认上限 1GB）与最近清理结果 |
 | `/api/login/qr` | GET / POST | 生成网易云扫码登录二维码 |
 | `/api/login/qr/status` | GET | 轮询扫码状态，成功后写入 `slot` 对应账号（默认主账号） |
 | `/api/login/cookie` | POST | 手动导入 Cookie（完整 Cookie / 仅 MUSIC_U），JSON 可带 `slot`=`main` / `sub1`~`sub5` |
 | `/api/login/captcha/sent` | POST | 发送手机登录短信验证码（同手机号 60 秒限一次） |
 | `/api/login/cellphone` | POST | 手机号 + 短信验证码登录，JSON 可带 `slot`=`main` / `sub1`~`sub5` |
 | `/api/login/logout` | POST | 清除指定账号的登录 Cookie，JSON `{ "slot": "main" }` 或 `{ "slot": "sub1" }`~`sub5` |
-| `/api/info` | GET | 服务信息、支持的音质与实际下载目录 |
+| `/api/info` | GET | 服务信息、版本号（读取根目录 `VERSION`）、支持的音质与实际下载目录 |
 
 详细请求/响应示例及错误码见 [docs/使用文档.md](./docs/使用文档.md)。
 

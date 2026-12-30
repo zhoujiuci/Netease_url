@@ -27,13 +27,43 @@ from datetime import timedelta
 from pathlib import Path
 from typing import Dict, Any, Optional, Tuple
 from urllib.parse import quote
-from flask import Flask, request, send_file, render_template, Response, session, redirect, url_for
+from flask import Flask, request, send_file, render_template, Response, session, redirect, url_for, g
 
 # 项目根目录（backend 的上一级），保证从任意工作目录运行时路径一致
 BASE_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = Path(__file__).resolve().parent
+
+
+def _read_app_version() -> str:
+    """从根目录 VERSION 读取唯一版本号，缺失时回退到默认版本"""
+    try:
+        version = (BASE_DIR / 'VERSION').read_text(encoding='utf-8').strip()
+        return version or '2.0.0'
+    except OSError:
+        return '2.0.0'
+
+
+APP_VERSION = _read_app_version()
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
+
+from cache_store import (
+    CacheFetchError,
+    TTL_ALBUM,
+    TTL_MY_PLAYLISTS,
+    TTL_PLAYLIST,
+    TTL_SEARCH,
+    TTL_SONG_META,
+    TTL_SONG_URL,
+    api_cached_fetch,
+    cache_stats,
+    get_cache_backend_info,
+    get_or_fetch_image,
+    is_allowed_image_url,
+    normalize_image_url,
+    rewrite_image_urls,
+    start_cache_cleanup,
+)
 
 try:
     from music_api import (
@@ -298,10 +328,10 @@ def web_login():
             session['web_authenticated'] = True
             session.permanent = True
             return redirect(next_url)
-        return render_template('web_login.html', error='访问密码不正确，请重新输入', next_url=next_url), 401
+        return render_template('web_login.html', error='访问密码不正确，请重新输入', next_url=next_url, app_version=APP_VERSION), 401
     if session.get('web_authenticated'):
         return redirect(next_url)
-    return render_template('web_login.html', error='', next_url=next_url)
+    return render_template('web_login.html', error='', next_url=next_url, app_version=APP_VERSION)
 
 
 @app.route('/web-logout', methods=['GET', 'POST'])
@@ -311,6 +341,37 @@ def web_logout():
     if not WEB_ACCESS_ENABLED:
         return redirect(url_for('index'))
     return redirect(url_for('web_login'))
+
+
+# ============ 图片缓存 ============
+
+@app.route('/api/image-cache', methods=['GET'])
+def image_cache_proxy():
+    """头像/封面图片缓存：首次下载写入缓存数据库，后续直接从缓存返回。"""
+    url = request.args.get('url', '')
+    source = request.args.get('source', 'netease')
+    kind = request.args.get('kind', 'cover')
+    if not is_allowed_image_url(url):
+        return Response(status=404)
+    result = get_or_fetch_image(url, source=source, kind=kind)
+    if not result:
+        return Response(status=404)
+    data, content_type, cache_status = result
+    max_age = 7 * 24 * 3600 if str(kind).lower() == 'avatar' else 30 * 24 * 3600
+    try:
+        resp = Response(data, mimetype=content_type)
+    except Exception as exc:
+        api_service.logger.warning(f"发送缓存图片失败: {exc}")
+        return Response(status=404)
+    resp.headers['Cache-Control'] = f'public, max-age={max_age}'
+    resp.headers['X-Image-Cache'] = cache_status
+    return resp
+
+
+@app.route('/api/cache/stats', methods=['GET'])
+def cache_stats_view():
+    """查看缓存占用情况（默认 SQLite，配置 MySQL 后显示 MySQL；图片上限默认 1GB）。"""
+    return APIResponse.success(cache_stats(), "获取缓存状态成功")
 
 
 # ============ 歌单批量下载任务 ============
@@ -337,7 +398,12 @@ def _batch_download_worker(task_id: str, playlist_id: str, quality: str, limit: 
     """后台线程：逐首下载歌单歌曲到 downloads 目录"""
     try:
         cookies = api_service._get_cookies()
-        detail = playlist_detail(playlist_id, cookies)
+        detail = api_cached_fetch(
+            'netease_playlist',
+            {'id': str(playlist_id), 'account': _netease_cache_identity()},
+            TTL_PLAYLIST,
+            lambda: playlist_detail(playlist_id, cookies),
+        )
         tracks = detail.get('tracks') or []
         if limit and limit > 0:
             tracks = tracks[:limit]
@@ -432,6 +498,9 @@ def _batch_download_worker(task_id: str, playlist_id: str, quality: str, limit: 
 @app.before_request
 def before_request():
     """请求前处理"""
+    # 图片缓存请求量大，不逐条记录，避免日志刷屏
+    if request.path == '/api/image-cache':
+        return
     # 记录请求信息
     api_service.logger.info(
         f"{request.method} {request.path} - IP: {request.remote_addr} - "
@@ -446,10 +515,45 @@ def after_request(response: Response) -> Response:
     response.headers.add('Access-Control-Allow-Headers', 'Content-Type,Authorization')
     response.headers.add('Access-Control-Allow-Methods', 'GET,POST,OPTIONS')
     response.headers.add('Access-Control-Max-Age', '3600')
-    
-    # 记录响应信息
-    api_service.logger.info(f"响应状态: {response.status_code}")
+
+    statuses = getattr(g, 'cache_statuses', None)
+    if statuses:
+        response.headers['X-Music-Cache'] = ','.join(str(s) for s in statuses)
+
+    # 图片缓存请求不逐条记录响应状态
+    if request.path != '/api/image-cache':
+        # 记录响应信息
+        api_service.logger.info(f"响应状态: {response.status_code}")
     return response
+
+
+def _is_refresh_request(data: Any = None) -> bool:
+    """判断是否请求绕过缓存强制刷新（refresh=1/true/force）。"""
+    try:
+        # 同时兼容普通 dict、request.args / request.form（MultiDict）以及直接传入的字符串值
+        value = data.get('refresh') if hasattr(data, 'get') else data
+    except Exception:
+        value = None
+    return str(value or '').strip().lower() in ('1', 'true', 'yes', 'on', 'force')
+
+
+def _file_mtime_ns(path: Path) -> int:
+    try:
+        return int(path.stat().st_mtime_ns)
+    except OSError:
+        return 0
+
+
+def _netease_cache_identity() -> str:
+    """网易云缓存账号标识：当前生效槽位 + Cookie 文件修改时间，避免串号/换号串缓存。"""
+    try:
+        status = _get_accounts_status()
+        slot = status.get('active_slot')
+        if slot:
+            return f"{slot}:{_file_mtime_ns(_account_cookie_path(slot))}"
+    except Exception:
+        pass
+    return 'anonymous'
 
 
 @app.errorhandler(400)
@@ -474,13 +578,13 @@ def handle_internal_error(e):
 @app.route('/')
 def index() -> str:
     """首页路由"""
-    return render_template('index.html', web_login_enabled=WEB_ACCESS_ENABLED)
+    return render_template('index.html', web_login_enabled=WEB_ACCESS_ENABLED, app_version=APP_VERSION)
 
 
 @app.route('/login')
 def login_page() -> str:
     """网易云账号登录页"""
-    return render_template('login.html')
+    return render_template('login.html', app_version=APP_VERSION)
 
 
 COOKIE_FILE = BASE_DIR / 'cookie.txt'
@@ -986,7 +1090,7 @@ def health_check():
             'cookie_status': cookie_status,
             'cookie_count': len(cookies),
             'downloads_dir': str(api_service.downloads_path.absolute()),
-            'version': '2.0.0'
+            'version': APP_VERSION
         }
 
         return APIResponse.success(health_info, "API服务运行正常")
@@ -1026,45 +1130,112 @@ def get_song_info():
             return APIResponse.error(f"无效的类型参数，支持: {', '.join(valid_types)}")
         
         cookies = api_service._get_cookies()
-        
-        # 根据类型获取不同信息
-        if info_type == 'url':
-            result = url_v1(music_id, level, cookies)
-            if result and result.get('data') and len(result['data']) > 0:
-                song_data = result['data'][0]
-                response_data = {
-                    'id': song_data.get('id'),
-                    'url': song_data.get('url'),
-                    'level': song_data.get('level'),
-                    'quality_name': api_service._get_quality_display_name(song_data.get('level', level)),
-                    'size': song_data.get('size'),
-                    'size_formatted': api_service._format_file_size(song_data.get('size', 0)),
-                    'type': song_data.get('type'),
-                    'bitrate': song_data.get('br')
-                }
-                return APIResponse.success(response_data, "获取歌曲URL成功")
-            else:
-                return APIResponse.error("获取音乐URL失败，可能是版权限制或音质不支持", 404)
-        
-        elif info_type == 'name':
+        refresh = _is_refresh_request(data)
+        cache_account = _netease_cache_identity()
+
+        def _fetch_song_detail():
             result = name_v1(music_id)
-            return APIResponse.success(result, "获取歌曲信息成功")
-        
-        elif info_type == 'lyric':
+            if not result or 'songs' not in result or not result['songs']:
+                raise CacheFetchError("未找到歌曲信息")
+            return result
+
+        def _fetch_song_url():
+            result = url_v1(music_id, level, cookies)
+            if not result or not result.get('data') or len(result['data']) == 0:
+                raise CacheFetchError("获取音乐URL失败，可能是版权限制或音质不支持")
+            return result
+
+        def _fetch_lyric():
             result = lyric_v1(music_id, cookies)
+            if result is None:
+                raise CacheFetchError("获取歌词失败")
+            return result
+
+        # 根据类型获取不同信息（元数据/歌词缓存 24 小时，直链只缓存 2 分钟）
+        if info_type == 'url':
+            try:
+                result = api_cached_fetch(
+                    'netease_song_url',
+                    {'id': str(music_id), 'level': level, 'account': cache_account},
+                    TTL_SONG_URL,
+                    _fetch_song_url,
+                    refresh=refresh,
+                    allow_stale=False,
+                )
+            except CacheFetchError as e:
+                return APIResponse.error(str(e), 404)
+            song_data = result['data'][0]
+            response_data = {
+                'id': song_data.get('id'),
+                'url': song_data.get('url'),
+                'level': song_data.get('level'),
+                'quality_name': api_service._get_quality_display_name(song_data.get('level', level)),
+                'size': song_data.get('size'),
+                'size_formatted': api_service._format_file_size(song_data.get('size', 0)),
+                'type': song_data.get('type'),
+                'bitrate': song_data.get('br')
+            }
+            return APIResponse.success(response_data, "获取歌曲URL成功")
+
+        elif info_type == 'name':
+            try:
+                result = api_cached_fetch(
+                    'netease_song_detail',
+                    {'id': str(music_id), 'account': cache_account},
+                    TTL_SONG_META,
+                    _fetch_song_detail,
+                    refresh=refresh,
+                )
+            except CacheFetchError as e:
+                return APIResponse.error(str(e), 404)
+            return APIResponse.success(rewrite_image_urls(result, 'netease'), "获取歌曲信息成功")
+
+        elif info_type == 'lyric':
+            result = api_cached_fetch(
+                'netease_lyric',
+                {'id': str(music_id), 'account': cache_account},
+                TTL_SONG_META,
+                _fetch_lyric,
+                refresh=refresh,
+            )
             return APIResponse.success(result, "获取歌词成功")
-        
+
         elif info_type == 'json':
             # 获取完整的歌曲信息（用于前端解析）
-            song_info = name_v1(music_id)
-            url_info = url_v1(music_id, level, cookies)
-            lyric_info = lyric_v1(music_id, cookies)
-            
+            try:
+                song_info = api_cached_fetch(
+                    'netease_song_detail',
+                    {'id': str(music_id), 'account': cache_account},
+                    TTL_SONG_META,
+                    _fetch_song_detail,
+                    refresh=refresh,
+                )
+            except CacheFetchError as e:
+                return APIResponse.error(str(e), 404)
+            lyric_info = api_cached_fetch(
+                'netease_lyric',
+                {'id': str(music_id), 'account': cache_account},
+                TTL_SONG_META,
+                _fetch_lyric,
+                refresh=refresh,
+            )
+            try:
+                url_info = api_cached_fetch(
+                    'netease_song_url',
+                    {'id': str(music_id), 'level': level, 'account': cache_account},
+                    TTL_SONG_URL,
+                    _fetch_song_url,
+                    refresh=refresh,
+                    allow_stale=False,
+                )
+            except CacheFetchError:
+                url_info = None
+
             if not song_info or 'songs' not in song_info or not song_info['songs']:
                 return APIResponse.error("未找到歌曲信息", 404)
-            
+
             song_data = song_info['songs'][0]
-            
+
             # 构建前端期望的响应格式
             response_data = {
                 'id': music_id,
@@ -1076,7 +1247,7 @@ def get_song_info():
                 'lyric': lyric_info.get('lrc', {}).get('lyric', '') if lyric_info else '',
                 'tlyric': lyric_info.get('tlyric', {}).get('lyric', '') if lyric_info else ''
             }
-            
+
             # 添加URL和大小信息
             if url_info and url_info.get('data') and len(url_info['data']) > 0:
                 url_data = url_info['data'][0]
@@ -1090,8 +1261,8 @@ def get_song_info():
                     'url': '',
                     'size': '获取失败'
                 })
-            
-            return APIResponse.success(response_data, "获取歌曲信息成功")
+
+            return APIResponse.success(rewrite_image_urls(response_data, 'netease'), "获取歌曲信息成功")
             
     except APIException as e:
         api_service.logger.error(f"API调用失败: {e}")
@@ -1123,15 +1294,30 @@ def search_music_api():
             limit = 100
         
         cookies = api_service._get_cookies()
-        result = search_music(keyword, cookies, limit)
-        
+        refresh = _is_refresh_request(data)
+        cache_account = _netease_cache_identity()
+        result = api_cached_fetch(
+            'netease_search',
+            {
+                'keyword': str(keyword or '').strip(),
+                'limit': limit,
+                'offset': offset,
+                'type': search_type,
+                'account': cache_account,
+            },
+            TTL_SEARCH,
+            lambda: search_music(keyword, cookies, limit),
+            refresh=refresh,
+        )
+
         # search_music返回的是歌曲列表，需要包装成前端期望的格式
         if result:
             for song in result:
                 # 添加艺术家字符串（如果需要）
                 if 'artists' in song:
                     song['artist_string'] = song['artists']
-        
+        result = rewrite_image_urls(result, 'netease')
+
         return APIResponse.success(result, "搜索完成")
         
     except ValueError as e:
@@ -1156,8 +1342,17 @@ def get_playlist():
             return validation_error
         
         cookies = api_service._get_cookies()
-        result = playlist_detail(playlist_id, cookies)
-        
+        refresh = _is_refresh_request(data)
+        cache_account = _netease_cache_identity()
+        result = api_cached_fetch(
+            'netease_playlist',
+            {'id': str(playlist_id), 'account': cache_account},
+            TTL_PLAYLIST,
+            lambda: playlist_detail(playlist_id, cookies),
+            refresh=refresh,
+        )
+        result = rewrite_image_urls(result, 'netease')
+
         # 适配前端期望的响应格式
         response_data = {
             'status': 'success',
@@ -1269,82 +1464,95 @@ def cancel_playlist_download():
 def netease_my_playlists():
     """只读获取网易云当前生效账号的我喜欢的音乐、创建/收藏的歌单"""
     try:
-        account_info = fetch_account_info(api_service._get_cookies())
-        if not account_info.get('account_valid'):
-            return APIResponse.success({
-                'logged_in': False,
-                'nickname': '',
-                'avatar_url': '',
-                'userId': '',
-                'liked': None,
-                'created': [],
-                'collected': [],
-                'message': '未登录网易云音乐账号',
-            }, '未登录')
-        uid = str(account_info.get('userId') or '')
-        nickname = str(account_info.get('nickname') or '')
-        avatar_url = str(account_info.get('avatarUrl') or '')
-        if not uid:
-            return APIResponse.error("未获取到网易云账号 ID", 502)
-        cookies = api_service._get_cookies()
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
-            'Referer': 'https://music.163.com/',
-        }
-        resp = requests.get(
-            'https://music.163.com/api/user/playlist',
-            params={'uid': uid, 'offset': 0, 'limit': 1000, 'includeVideo': 'true', 'timestamp': int(time.time() * 1000)},
-            headers=headers,
-            cookies=cookies,
-            timeout=15,
-        )
-        resp.raise_for_status()
-        payload = resp.json()
-        if int(payload.get('code', 0)) != 200:
-            return APIResponse.error(f"获取网易云歌单失败: {payload.get('message') or payload.get('code')}", 502)
+        refresh = _is_refresh_request(request.args)
+        cache_account = _netease_cache_identity()
 
-        liked = None
-        created = []
-        collected = []
-        for pl in payload.get('playlist') or []:
-            pl_id = str(pl.get('id') or '')
-            if not pl_id:
-                continue
-            creator = pl.get('creator') or {}
-            creator_id = str(creator.get('userId') or '')
-            special_type = int(pl.get('specialType') or 0)
-            item = {
-                'id': pl_id,
-                'name': pl.get('name') or '',
-                'coverImgUrl': pl.get('coverImgUrl') or pl.get('picUrl') or '',
-                'description': pl.get('description') or '',
-                'trackCount': int(pl.get('trackCount') or 0),
-                'creator': creator.get('nickname') or '',
-                'category': 'created',
-                'source': 'netease',
+        def _fetch_netease_my_playlists():
+            account_info = fetch_account_info(api_service._get_cookies())
+            if not account_info.get('account_valid'):
+                return {
+                    'logged_in': False,
+                    'nickname': '',
+                    'avatar_url': '',
+                    'userId': '',
+                    'liked': None,
+                    'created': [],
+                    'collected': [],
+                    'message': '未登录网易云音乐账号',
+                }
+            uid = str(account_info.get('userId') or '')
+            nickname = str(account_info.get('nickname') or '')
+            avatar_url = str(account_info.get('avatarUrl') or '')
+            if not uid:
+                raise RuntimeError("未获取到网易云账号 ID")
+            cookies = api_service._get_cookies()
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36',
+                'Referer': 'https://music.163.com/',
             }
-            if special_type == 5:
-                item['category'] = 'liked'
-                item['name'] = pl.get('name') or '我喜欢的音乐'
-                liked = item
-            elif creator_id == uid:
-                created.append(item)
-            else:
-                item['category'] = 'collected'
-                collected.append(item)
-        status = _get_accounts_status()
-        return APIResponse.success({
-            'logged_in': True,
-            'slot': status.get('active_slot'),
-            'slot_label': status.get('active_label'),
-            'nickname': nickname,
-            'avatar_url': avatar_url,
-            'userId': uid,
-            'liked': liked,
-            'created': created,
-            'collected': collected,
-            'synced_at': time.strftime('%Y-%m-%d %H:%M:%S'),
-        }, '同步网易云歌单成功')
+            resp = requests.get(
+                'https://music.163.com/api/user/playlist',
+                params={'uid': uid, 'offset': 0, 'limit': 1000, 'includeVideo': 'true', 'timestamp': int(time.time() * 1000)},
+                headers=headers,
+                cookies=cookies,
+                timeout=15,
+            )
+            resp.raise_for_status()
+            payload = resp.json()
+            if int(payload.get('code', 0)) != 200:
+                raise RuntimeError(f"获取网易云歌单失败: {payload.get('message') or payload.get('code')}")
+
+            liked = None
+            created = []
+            collected = []
+            for pl in payload.get('playlist') or []:
+                pl_id = str(pl.get('id') or '')
+                if not pl_id:
+                    continue
+                creator = pl.get('creator') or {}
+                creator_id = str(creator.get('userId') or '')
+                special_type = int(pl.get('specialType') or 0)
+                item = {
+                    'id': pl_id,
+                    'name': pl.get('name') or '',
+                    'coverImgUrl': pl.get('coverImgUrl') or pl.get('picUrl') or '',
+                    'description': pl.get('description') or '',
+                    'trackCount': int(pl.get('trackCount') or 0),
+                    'creator': creator.get('nickname') or '',
+                    'category': 'created',
+                    'source': 'netease',
+                }
+                if special_type == 5:
+                    item['category'] = 'liked'
+                    item['name'] = pl.get('name') or '我喜欢的音乐'
+                    liked = item
+                elif creator_id == uid:
+                    created.append(item)
+                else:
+                    item['category'] = 'collected'
+                    collected.append(item)
+            return {
+                'logged_in': True,
+                'slot': _get_accounts_status().get('active_slot'),
+                'slot_label': _get_accounts_status().get('active_label'),
+                'nickname': nickname,
+                'avatar_url': avatar_url,
+                'userId': uid,
+                'liked': liked,
+                'created': created,
+                'collected': collected,
+                'synced_at': time.strftime('%Y-%m-%d %H:%M:%S'),
+            }
+
+        data = api_cached_fetch(
+            'netease_my_playlists',
+            {'account': cache_account},
+            TTL_MY_PLAYLISTS,
+            _fetch_netease_my_playlists,
+            refresh=refresh,
+        )
+        data = rewrite_image_urls(data, 'netease')
+        return APIResponse.success(data, '同步网易云歌单成功')
     except Exception as e:
         api_service.logger.error(f"获取网易云我的歌单失败: {e}\n{traceback.format_exc()}")
         return APIResponse.error(f"获取网易云我的歌单失败: {e}", 502)
@@ -1364,8 +1572,17 @@ def get_album():
             return validation_error
         
         cookies = api_service._get_cookies()
-        result = album_detail(album_id, cookies)
-        
+        refresh = _is_refresh_request(data)
+        cache_account = _netease_cache_identity()
+        result = api_cached_fetch(
+            'netease_album',
+            {'id': str(album_id), 'account': cache_account},
+            TTL_ALBUM,
+            lambda: album_detail(album_id, cookies),
+            refresh=refresh,
+        )
+        result = rewrite_image_urls(result, 'netease')
+
         # 适配前端期望的响应格式
         response_data = {
             'status': 200,
@@ -1406,17 +1623,46 @@ def download_music_api():
         
         music_id = api_service._extract_music_id(music_id)
         cookies = api_service._get_cookies()
-        
-        # 获取音乐基本信息
-        song_info = name_v1(music_id)
-        if not song_info or 'songs' not in song_info or not song_info['songs']:
-            return APIResponse.error("未找到音乐信息", 404)
-        
-        # 获取音乐下载链接
-        url_info = url_v1(music_id, quality, cookies)
-        if not url_info or 'data' not in url_info or not url_info['data'] or not url_info['data'][0].get('url'):
-            return APIResponse.error("无法获取音乐下载链接，可能是版权限制或音质不支持", 404)
-        
+        refresh = _is_refresh_request(data)
+        cache_account = _netease_cache_identity()
+
+        def _fetch_song_detail():
+            result = name_v1(music_id)
+            if not result or 'songs' not in result or not result['songs']:
+                raise CacheFetchError("未找到音乐信息")
+            return result
+
+        def _fetch_song_url():
+            result = url_v1(music_id, quality, cookies)
+            if not result or 'data' not in result or not result['data'] or not result['data'][0].get('url'):
+                raise CacheFetchError("无法获取音乐下载链接，可能是版权限制或音质不支持")
+            return result
+
+        # 获取音乐基本信息（缓存 24 小时）
+        try:
+            song_info = api_cached_fetch(
+                'netease_song_detail',
+                {'id': str(music_id), 'account': cache_account},
+                TTL_SONG_META,
+                _fetch_song_detail,
+                refresh=refresh,
+            )
+        except CacheFetchError as e:
+            return APIResponse.error(str(e), 404)
+
+        # 获取音乐下载链接（直链仅缓存 2 分钟）
+        try:
+            url_info = api_cached_fetch(
+                'netease_song_url',
+                {'id': str(music_id), 'level': quality, 'account': cache_account},
+                TTL_SONG_URL,
+                _fetch_song_url,
+                refresh=refresh,
+                allow_stale=False,
+            )
+        except CacheFetchError as e:
+            return APIResponse.error(str(e), 404)
+
         # 构建音乐信息
         song_data = song_info['songs'][0]
         url_data = url_info['data'][0]
@@ -1438,7 +1684,7 @@ def download_music_api():
         safe_name = ''.join(c for c in safe_name if c not in r'<>:"/\|?*')
         filename = f"{safe_name}.{music_info['file_type']}"
         
-        file_path = api_service.downloads_path / filename
+        file_path = api_service.get_download_dir('netease') / filename
         
         # 检查文件是否已存在
         if file_path.exists():
@@ -1507,7 +1753,7 @@ def api_info():
     try:
         info = {
             'name': '网易云音乐API服务',
-            'version': '2.0.0',
+            'version': APP_VERSION,
             'description': '提供网易云音乐相关API服务',
             'endpoints': {
                 '/health': 'GET - 健康检查',
@@ -1524,6 +1770,8 @@ def api_info():
                 '/api/login/captcha/sent': 'POST - 发送手机登录验证码',
                 '/api/login/cellphone': 'POST - 手机号验证码登录并写入对应账号（可传 slot=main/sub1~sub5）',
                 '/api/netease/my/playlists': 'GET - 只读同步当前账号我喜欢的音乐与创建/收藏歌单',
+                '/api/image-cache': 'GET - 头像/封面图片缓存（默认 SQLite，可配置 MySQL）',
+                '/api/cache/stats': 'GET - 查看缓存后端与占用（图片缓存默认上限 1GB）',
                 '/api/info': 'GET - API信息'
             },
             'supported_qualities': [
@@ -1552,6 +1800,15 @@ def start_api_server():
         print("="*60)
         print(f"📡 服务地址: http://{config.host}:{config.port}")
         print(f"📁 下载目录: {api_service.downloads_path.absolute()}")
+        cache_info = get_cache_backend_info()
+        cache_desc = (
+            f"MySQL ({cache_info['mysql']['host']}:{cache_info['mysql']['port']}/{cache_info['mysql']['database']})"
+            if cache_info.get('backend') == 'mysql'
+            else f"SQLite ({cache_info.get('sqlite_path', '')})"
+        )
+        print(f"🗄️ 缓存后端: {cache_desc}")
+        if cache_info.get('fallback_from_mysql'):
+            print(f"⚠️ MySQL 连接失败已回退 SQLite: {cache_info.get('mysql_fallback_reason', '')}")
         print(f"📋 日志级别: {config.log_level}")
         print("\n📚 API端点:")
         print(f"  ├─ GET  /health        - 健康检查")
@@ -1566,7 +1823,10 @@ def start_api_server():
         print("="*60)
         print(f"⏰ 启动时间: {time.strftime('%Y-%m-%d %H:%M:%S')}")
         print("🌟 服务已就绪，等待请求...\n")
-        
+
+        # 启动后台缓存过期/超量定时清理线程
+        start_cache_cleanup()
+
         # 启动Flask应用
         app.run(
             host=config.host,

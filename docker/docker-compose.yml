@@ -1,4 +1,5 @@
 # Netease_url Docker Compose 完整部署配置（纯网易云音乐单音源）
+# 镜像基于 python:3.12-alpine，已内置 ffmpeg 以及网易云/Web/缓存全部依赖
 #
 # 使用步骤（在项目根目录执行）：
 #   1. 首次启动前先准备主账号 Cookie 文件：
@@ -14,6 +15,11 @@
 #      旧版 accounts/cookie_sub.txt 会自动兼容迁移到子账号1）。
 #      主账号无 VIP 时自动切换到有 VIP 的子账号；首页「我的歌单」可只读同步账号歌单与头像。
 #   5. 下载文件统一保存在 /app/downloads/netease（宿主机 downloads/netease）。
+#   6. 缓存默认使用 SQLite（cache/cache.db，容器内 /app/cache/cache.db）：
+#      头像/封面图片上限默认 1GB（IMAGE_CACHE_MAX_MB=1024），歌曲搜索、单曲/歌单/专辑解析、
+#      我的歌单、音乐下载信息同样持久化缓存，重启容器后保留；
+#      在 environment 中填写 CACHE_MYSQL_HOST / USER / PASSWORD / DATABASE 后自动切换 MySQL；
+#      过期缓存由启动清理与后台定时任务自动删除，超量时按最久未使用自动清理到约 90%。
 #
 # 环境变量说明（完整列表见文件末尾注释）：
 #   WEB_ACCESS_ENABLED   是否开启网页访问保护：1 开启 / 0 关闭（Docker 默认开启）
@@ -21,10 +27,16 @@
 #   WEB_SECRET_KEY       可选，Flask 会话签名密钥；不设置则每次重启后需重新输入访问密码
 #   LEVEL / MODE / URL   来自项目根目录 .env 的命令行参数（当前 Web 模式仅保留传递）
 #   TZ                   容器时区，Dockerfile 中默认为 Asia/Shanghai
+#   CACHE_BACKEND        缓存后端，默认 auto（默认 SQLite，配置完整 MySQL 后自动切换）
+#   IMAGE_CACHE_MAX_MB   图片缓存总容量上限（MB），默认 1024 即 1GB
+#   API_CACHE_MAX_MB     接口 JSON 缓存总容量上限（MB），默认 512
+#   CACHE_CLEANUP_INTERVAL_SEC  后台缓存清理间隔（秒），默认 600
 
 services:
   netease-url:
     # 构建镜像：使用项目根目录作为构建上下文，Dockerfile 位于 docker/Dockerfile
+    # 根目录的 .dockerignore 会排除 .git/.venv/accounts/downloads/.env/cache 等内容，避免把本地凭证和缓存打进镜像
+    # 版本号统一读取项目根目录 VERSION（随构建上下文进入镜像），compose 中无需另配版本号
     build:
       context: ..
       dockerfile: docker/Dockerfile
@@ -52,8 +64,15 @@ services:
 
       # 下载根目录：容器内固定为 /app/downloads
       # 实际音乐文件保存到 /app/downloads/netease（对应宿主机 downloads/netease）
-      # 默认使用项目根目录的 downloads 目录；也可以改成自己的 NAS 路径
+      # 默认使用项目根目录的 downloads 目录；也可以改成自己的 NAS 路径，例如：
+      #   /vol1/1000/Docker/netease-url/downloads:/app/downloads
       - ../downloads:/app/downloads
+
+      # 缓存目录：容器内固定为 /app/cache
+      # 默认 SQLite 缓存数据库为 /app/cache/cache.db；配置 MySQL 后数据保存在 MySQL 中
+      # 重建容器后 SQLite 缓存仍然保留；可改成自己的 NAS 路径，例如：
+      #   /vol1/1000/Docker/netease-url/cache:/app/cache
+      - ../cache:/app/cache
 
     environment:
       # 网页访问保护总开关：1=开启（默认），0=关闭
@@ -65,6 +84,25 @@ services:
       # 可选：Flask 会话签名密钥。设置一个固定随机字符串后，
       # 容器重启后浏览器仍可保持 7 天内的访问状态；不设置则每次重启都需要重新输入密码
       # - WEB_SECRET_KEY=请替换成一串随机字符串
+      # 可选：图片缓存总容量上限（MB），默认 1024 即 1GB，超出后按最久未使用自动清理到约 90%
+      # - IMAGE_CACHE_MAX_MB=1024
+      # 可选：接口 JSON 缓存总容量上限（MB），默认 512，超出后按最久未使用自动清理到约 90%
+      # - API_CACHE_MAX_MB=512
+      #
+      # 可选：缓存后端。默认 auto：下面 MySQL 四项齐全时自动使用 MySQL，否则使用 SQLite
+      # - CACHE_BACKEND=auto
+      # 如需改用 MySQL，请取消下面注释并填写自己的 MySQL 信息（数据库需提前创建，字符集 utf8mb4）
+      # 注意：HOST / USER / PASSWORD / DATABASE 四项全部填写才会启用 MySQL；缺少任意一项继续用 SQLite
+      # MySQL 的 max_allowed_packet 建议至少 64M（单张图片上限 20MB）
+      # - CACHE_MYSQL_HOST=192.168.1.10
+      # - CACHE_MYSQL_PORT=3306
+      # - CACHE_MYSQL_USER=music_cache
+      # - CACHE_MYSQL_PASSWORD=你的密码
+      # - CACHE_MYSQL_DATABASE=netease_url_cache
+      # 可选：MySQL 配置完整但连接失败时是否回退 SQLite，默认 1 回退；设为 0 则启动失败
+      # - CACHE_MYSQL_FALLBACK_SQLITE=1
+      # 可选：后台定时清理缓存间隔（秒），默认 600；设为 0 关闭后台定时清理
+      # - CACHE_CLEANUP_INTERVAL_SEC=600
 
     restart: unless-stopped
 
@@ -74,7 +112,7 @@ services:
 #     本地直接运行 python backend/main.py 时默认不开启。设为 0/false 可关闭。
 # - WEB_ACCESS_PASSWORD
 #     网页访问密码。未设置时默认使用 netease-url；只要设置了该变量，无论开关如何都会自动开启保护。
-#     修改后需要重新启动/重建容器（只改密码时执行 up -d 即可，无需 --build）。
+#     修改后需要重启/重建容器（只改密码时重建容器即可）。
 # - WEB_SECRET_KEY
 #     可选，Flask 会话（session）签名密钥。不设置时代码每次启动随机生成，
 #     因此重启容器后浏览器需要重新输入访问密码；设置固定值可保持重启前的验证状态。
@@ -83,3 +121,29 @@ services:
 #     当前 Web 服务模式不读取这三个参数，保留用于兼容旧版命令行入口。
 # - TZ
 #     容器时区，Dockerfile 中默认 Asia/Shanghai，一般无需修改。
+# - MUSIC_CACHE_DIR
+#     仅 SQLite 缓存使用的缓存根目录，默认项目根目录 cache/（容器内 /app/cache），
+#     数据库文件为 cache.db。旧版 cache/images、cache/api 文件缓存不再使用，
+#     不会自动导入也不会自动删除，可手动清理。
+# - CACHE_BACKEND
+#     缓存后端选择，默认 auto：未配置完整 MySQL 信息时使用 SQLite，配置完整后自动使用 MySQL。
+#     设为 sqlite 可强制使用 SQLite；设为 mysql 时缺少 MySQL 配置会直接启动失败。
+# - CACHE_MYSQL_HOST / CACHE_MYSQL_PORT / CACHE_MYSQL_USER / CACHE_MYSQL_PASSWORD / CACHE_MYSQL_DATABASE
+#     四项（HOST / USER / PASSWORD / DATABASE）齐全时自动使用 MySQL；端口默认 3306。
+#     必须依赖已包含在 requirements.txt 中的 pymysql。也可把上述变量写入项目根目录 .env
+#     （compose 已通过 env_file: ../.env 注入容器）或 NAS 容器环境变量。
+#     需要先在 MySQL 中创建数据库（utf8mb4），表结构由程序自动创建。
+#     示例：CREATE DATABASE netease_url_cache CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+#     MySQL 的 max_allowed_packet 建议至少 64M，否则单张图片（上限 20MB）可能写入失败。
+# - CACHE_MYSQL_FALLBACK_SQLITE
+#     默认 1：MySQL 配置完整但连接失败时回退 SQLite 并输出警告；设为 0 则直接启动失败。
+# - CACHE_CLEANUP_INTERVAL_SEC
+#     后台定时清理间隔（秒），默认 600；服务启动时也会清理一次；设为 0 关闭后台定时清理。
+# - IMAGE_CACHE_MAX_MB
+#     图片缓存总容量上限（单位 MB），默认 1024 即 1GB。图片保存在 SQLite 的 image_cache 表
+#     或 MySQL 的 image_cache 表；读取发现过期按未命中处理，写入后及后台定时检查容量，
+#     超过上限时按最后访问时间清理到约 90%。SQLite 删除后执行 incremental_vacuum；
+#     MySQL 删除后空间可复用，可定期执行 OPTIMIZE TABLE image_cache, api_cache; 回收表空间。
+# - API_CACHE_MAX_MB
+#     接口 JSON 结果缓存总容量上限（单位 MB），默认 512。搜索、单曲/歌单/专辑解析、
+#     我的歌单等结果保存在 SQLite/MySQL 的 api_cache 表，过期自动回源，超量按最久未使用清理。
