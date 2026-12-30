@@ -127,7 +127,7 @@ class QRLoginClient:
             self.logger.info("未检测到有效的登录 Cookie")
             return False
         except Exception as e:
-            self.logger.error(f"检查登录状态失败: {e}")
+            self.logger.exception("检查登录状态失败: %s", e)
             return False
 
     def interactive_login(self) -> Tuple[bool, Optional[str]]:
@@ -194,7 +194,7 @@ class QRLoginClient:
                     print("\n用户取消登录")
                     return False, "用户取消登录"
                 except Exception as e:
-                    self.logger.error(f"检查登录状态时发生错误: {e}")
+                    self.logger.exception("检查登录状态时发生错误: %s", e)
                     time.sleep(5)
                     attempt += 1
 
@@ -205,7 +205,7 @@ class QRLoginClient:
             self.logger.error(f"API 调用失败: {e}")
             return False, f"API 调用失败: {e}"
         except Exception as e:
-            self.logger.error(f"登录过程中发生未知错误: {e}")
+            self.logger.exception("登录过程中发生未知错误: %s", e)
             return False, f"登录过程中发生未知错误: {e}"
 
     def save_cookie(self, cookie: str) -> bool:
@@ -226,7 +226,7 @@ class QRLoginClient:
             self.logger.warning("Cookie 保存成功但验证失败（缺少关键字段）")
             return False
         except Exception as e:
-            self.logger.error(f"保存 Cookie 时发生错误: {e}")
+            self.logger.exception("保存 Cookie 时发生错误: %s", e)
             return False
 
     def show_login_info(self) -> None:
@@ -248,7 +248,7 @@ class QRLoginClient:
                 if missing:
                     print(f"缺少 Cookie: {', '.join(missing)}")
         except Exception as e:
-            print(f"获取登录信息失败: {e}")
+            self.logger.exception("获取登录信息失败: %s", e)
 
     def logout(self) -> bool:
         """登出（清除 Cookie）"""
@@ -263,7 +263,7 @@ class QRLoginClient:
             print("登出失败")
             return False
         except Exception as e:
-            print(f"登出时发生错误: {e}")
+            self.logger.exception("登出时发生错误: %s", e)
             return False
 
 
@@ -342,6 +342,7 @@ def main():
         print("\n\n程序已退出")
         sys.exit(0)
     except Exception as e:
+        logging.getLogger(__name__).exception("程序运行出错: %s", e)
         print(f"\n程序运行出错: {e}")
         sys.exit(1)
 

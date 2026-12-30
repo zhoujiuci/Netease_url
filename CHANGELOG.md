@@ -1,8 +1,34 @@
 # 更新日志
 
-本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.1.2`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
+本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.1.4`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
 
 > 说明：`2.0.0` 及之前的历史条目为 2026-12-30 根据 Git 提交记录、README、使用文档和界面截图整理补记，日期为大致归档时间，不代表精确的发布时间。
+
+## [2.1.4] - 2026-12-30
+
+### 变更
+
+- 统一模板静态资源路径：`templates/index.html` 与 `templates/login.html` 中原有的 `../static/...` 相对路径全部改为 `url_for('static', filename=...)`，覆盖 Bootstrap、jQuery、APlayer 与 Glass-HQ 样式/脚本，避免后续增加二级路径页面时资源失效。
+- 路由测试增加断言，确保模板不再包含 `../static/` 相对路径且静态资源地址仍可访问。
+- `VERSION` 递增至 `2.1.4`。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt` 中的当前版本号与模板静态资源说明。
+
+## [2.1.3] - 2026-12-30
+
+### 变更
+
+- 模板拆分：`templates/index.html` 的 CSS/JS 拆分到 `static/css/index.css`、`static/js/index.js`，`templates/login.html` 拆分到 `static/css/login.css`、`static/js/login.js`；主题初始化脚本统一为 `static/js/theme-init.js`，模板保留 `url_for('static', ...)`、Jinja 网页访问判断和页脚版本号。
+- `/health` 加入网页访问保护白名单：开启 `WEB_ACCESS_ENABLED` 时未验证也可访问 `/health`，`/api/*` 与页面仍需验证；`/static/` 保持公开。
+- 审计全部 81 处 `except Exception`：重点路径和缓存、下载、登录、接口层共 45 处改为 `logger.exception`，另有 23 处通过 `warning/debug(..., exc_info=True)` 或 `logging.getLogger(...).exception` 保留 traceback；其余 13 处为连接/回滚/文件清理等预期静默分支或带 `from exc` 重新抛出，避免业务校验噪声和过度日志。
+- 新增自动化测试：`tests/test_routes.py`（模板拆分、静态资源、`/health` 白名单、网页访问登录流程、参数校验、搜索/缓存路由与 30 条路由注册）、`tests/test_music_downloader.py`（本地 HTTP 下载、内存下载、HTTP 失败、进度查询与异常日志、UTF-8 文件名截断）、`tests/test_http_session.py`（连接复用与不保存响应 Cookie）；连同原有 `tests/test_cache_store.py` 共 19 项测试通过。
+- `VERSION` 递增至 `2.1.3`。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt` 中的版本号、目录结构、测试入口与网页访问保护说明。
 
 ## [2.1.2] - 2026-12-30
 

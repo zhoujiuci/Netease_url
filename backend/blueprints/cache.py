@@ -24,7 +24,7 @@ def image_cache_proxy():
     try:
         resp = Response(data, mimetype=content_type)
     except Exception as exc:
-        api_service.logger.warning(f"发送缓存图片失败: {exc}")
+        api_service.logger.exception(f"发送缓存图片失败: {exc}")
         return Response(status=404)
     resp.headers['Cache-Control'] = f'public, max-age={max_age}'
     resp.headers['X-Image-Cache'] = cache_status

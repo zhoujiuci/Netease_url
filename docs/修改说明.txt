@@ -30,7 +30,7 @@ Netease_url 修改版说明
 - 新增主题变量和组件样式，Aplayer 播放器随主题变色
 - 修改文件：templates/index.html
 
-- 前端依赖（Bootstrap / jQuery / APlayer）改为本地 static 目录加载，不再依赖外网 CDN；templates/index.html 使用 ../static/ 引用，Flask 运行与直接双击打开均可正常加载样式
+- 前端依赖（Bootstrap / jQuery / APlayer）改为本地 static 目录加载，不再依赖外网 CDN；templates/index.html 当时使用 ../static/ 引用（v2.1.4 已统一改为 Flask url_for('static', ...)）
 
 - 功能选择由下拉框改为顶部横向标签栏（歌曲搜索 / 单曲解析 / 歌单解析 / 专辑解析 / 音乐下载），当前选中项下方有红色下划线标记；原 #mode-select 隐藏保留，搜索/列表中的跳转逻辑仍正常联动
 
@@ -57,3 +57,15 @@ Netease_url 修改版说明
 - 批量下载 worker、下载器、缓存清理和主要接口入口改用 logger.exception 记录 traceback，对外错误响应保持不变
 - 新增 tests/test_cache_store.py（pytest + 临时 SQLite），覆盖 TTL、LRU 清理、refresh 绕过与账号槽位隔离
 - 修复 main.py 文档注释中误粘贴的面板 URL；当前版本递增为 2.1.2
+
+后续优化说明（v2.1.3）：
+- templates/index.html 与 templates/login.html 的内联 CSS/JS 拆分到 static/css/index.css、static/css/login.css、static/js/index.js、static/js/login.js，主题初始化统一为 static/js/theme-init.js，模板通过 url_for('static', ...) 引用
+- /health 加入网页访问保护白名单，开启 WEB_ACCESS_ENABLED 时无需先登录 /web-login 即可外部探活；/api/* 与页面仍需验证
+- 审计全部 81 处 except Exception：45 处 logger.exception，23 处 warning/debug(..., exc_info=True) 或 logging.getLogger(...).exception；剩余 13 处为连接/回滚/文件清理等静默分支或 from exc 重新抛出
+- 新增 tests/test_routes.py、tests/test_music_downloader.py、tests/test_http_session.py，连同 tests/test_cache_store.py 共 19 项测试通过
+- README、docs/使用文档.md 同步目录结构、测试命令与版本号；当前版本递增为 2.1.3
+
+后续优化说明（v2.1.4）：
+- templates/index.html 与 templates/login.html 中 Bootstrap、jQuery、APlayer、Glass-HQ 的 ../static/... 相对路径统一改为 url_for('static', filename=...)，避免后续增加二级路径页面时资源失效
+- 路由测试补充模板不再包含 ../static/ 相对路径的断言；当前版本递增为 2.1.4
+

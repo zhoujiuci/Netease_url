@@ -691,7 +691,7 @@ def _init_backend() -> None:
             if not CACHE_MYSQL_FALLBACK_SQLITE:
                 raise
             _mysql_fallback_reason = str(exc)
-            logger.warning('MySQL 缓存连接失败，已回退 SQLite：%s', exc)
+            logger.warning('MySQL 缓存连接失败，已回退 SQLite：%s', exc, exc_info=True)
             _backend = _SQLiteBackend(SQLITE_DB_PATH)
             return
 
@@ -710,7 +710,7 @@ def _init_backend() -> None:
             if not CACHE_MYSQL_FALLBACK_SQLITE:
                 raise
             _mysql_fallback_reason = str(exc)
-            logger.warning('MySQL 缓存连接失败，已回退 SQLite：%s', exc)
+            logger.warning('MySQL 缓存连接失败，已回退 SQLite：%s', exc, exc_info=True)
     elif CACHE_MYSQL_ANY_CONFIGURED:
         logger.warning(
             'MySQL 缓存配置不完整（缺少 %s），继续使用 SQLite',
@@ -751,7 +751,7 @@ def _get_api_entry_safe(key: str) -> Optional[Dict[str, Any]]:
     try:
         entry = _backend.get_api(key)
     except Exception as exc:
-        logger.warning('读取 API 缓存失败: %s', exc)
+        logger.warning('读取 API 缓存失败: %s', exc, exc_info=True)
         return None
     if not entry:
         return None
@@ -761,7 +761,7 @@ def _get_api_entry_safe(key: str) -> Optional[Dict[str, Any]]:
     try:
         value = json.loads(value_json)
     except Exception as exc:
-        logger.warning('API 缓存内容损坏，已跳过: %s', exc)
+        logger.warning('API 缓存内容损坏，已跳过: %s', exc, exc_info=True)
         return None
     entry['value'] = value
     return entry
@@ -771,7 +771,7 @@ def _touch_api_safe(key: str, timestamp: float) -> None:
     try:
         _backend.touch_api(key, timestamp)
     except Exception as exc:
-        logger.debug('更新 API 缓存访问时间失败: %s', exc)
+        logger.debug('更新 API 缓存访问时间失败: %s', exc, exc_info=True)
 
 
 def _set_api_entry_safe(
@@ -785,7 +785,7 @@ def _set_api_entry_safe(
         _backend.set_api(key, value_json, size_bytes, stored_at, expires_at)
         return True
     except Exception as exc:
-        logger.warning('写入 API 缓存失败: %s', exc)
+        logger.warning('写入 API 缓存失败: %s', exc, exc_info=True)
         return False
 
 
@@ -807,7 +807,7 @@ def _cleanup_table_safe(
     try:
         return _backend.cleanup_table(table, max_bytes, preserve_key, ts)
     except Exception as exc:
-        logger.warning('清理缓存失败 %s: %s', table, exc)
+        logger.warning('清理缓存失败 %s: %s', table, exc, exc_info=True)
         return {
             'error': str(exc),
             'deleted_expired': 0,
@@ -903,7 +903,7 @@ def api_cache_stats() -> Dict[str, Any]:
         entries, total = _backend.stats_table('api_cache')
         storage = str(_backend.info().get('dir') or '')
     except Exception as exc:
-        logger.warning('获取 API 缓存统计失败: %s', exc)
+        logger.warning('获取 API 缓存统计失败: %s', exc, exc_info=True)
     return {
         'backend': getattr(_backend, 'kind', 'unknown'),
         'dir': storage,
@@ -948,7 +948,7 @@ def api_cached_fetch(
         raise
     except Exception as exc:
         if existing is not None and allow_stale:
-            logger.warning('API 缓存回源失败，使用旧缓存 %s: %s', namespace, exc)
+            logger.warning('API 缓存回源失败，使用旧缓存 %s: %s', namespace, exc, exc_info=True)
             _touch_api_safe(key, now)
             _set_g_cache_status('STALE')
             return existing.get('value')
@@ -957,7 +957,7 @@ def api_cached_fetch(
     try:
         value_json = json.dumps(value, ensure_ascii=False, separators=(',', ':'), default=str)
     except Exception as exc:
-        logger.warning('API 缓存结果序列化失败 %s: %s', namespace, exc)
+        logger.warning('API 缓存结果序列化失败 %s: %s', namespace, exc, exc_info=True)
         _set_g_cache_status('REFRESH' if refresh else 'MISS')
         return value
     size_bytes = len(value_json.encode('utf-8'))
@@ -1130,7 +1130,7 @@ def _download_image(url: str, source: str = 'netease') -> Optional[Tuple[bytes, 
             return None
         return data, mime
     except Exception as exc:
-        logger.warning('下载图片异常 %s: %s', normalized[:120], exc)
+        logger.warning('下载图片异常 %s: %s', normalized[:120], exc, exc_info=True)
         return None
 
 
@@ -1138,7 +1138,7 @@ def _get_image_entry_safe(key: str) -> Optional[Dict[str, Any]]:
     try:
         entry = _backend.get_image(key)
     except Exception as exc:
-        logger.warning('读取图片缓存失败: %s', exc)
+        logger.warning('读取图片缓存失败: %s', exc, exc_info=True)
         return None
     if not entry or not entry.get('data'):
         return None
@@ -1149,7 +1149,7 @@ def _touch_image_safe(key: str, timestamp: float) -> None:
     try:
         _backend.touch_image(key, timestamp)
     except Exception as exc:
-        logger.debug('更新图片缓存访问时间失败: %s', exc)
+        logger.debug('更新图片缓存访问时间失败: %s', exc, exc_info=True)
 
 
 def _set_image_entry_safe(
@@ -1166,7 +1166,7 @@ def _set_image_entry_safe(
         _backend.set_image(key, source_url, source, kind, content_type, data, stored_at, expires_at)
         return True
     except Exception as exc:
-        logger.warning('写入图片缓存失败: %s', exc)
+        logger.warning('写入图片缓存失败: %s', exc, exc_info=True)
         return False
 
 
@@ -1185,7 +1185,7 @@ def image_cache_stats() -> Dict[str, Any]:
         count, total = _backend.stats_table('image_cache')
         storage = str(_backend.info().get('dir') or '')
     except Exception as exc:
-        logger.warning('获取图片缓存统计失败: %s', exc)
+        logger.warning('获取图片缓存统计失败: %s', exc, exc_info=True)
     return {
         'backend': getattr(_backend, 'kind', 'unknown'),
         'dir': storage,

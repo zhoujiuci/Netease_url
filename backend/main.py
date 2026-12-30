@@ -49,11 +49,11 @@ def require_web_access():
     if not WEB_ACCESS_ENABLED:
         return None
     path = request.path
-    if path.startswith('/static/') or path in ('/web-login', '/favicon.ico'):
+    if path.startswith('/static/') or path in ('/web-login', '/favicon.ico', '/health'):
         return None
     if session.get('web_authenticated'):
         return None
-    if path.startswith('/api/') or path == '/health':
+    if path.startswith('/api/'):
         return APIResponse.error('请先完成网页访问验证', 401)
     target = request.full_path.rstrip('?') if request.query_string else path
     return redirect(url_for('login.web_login', next=target))

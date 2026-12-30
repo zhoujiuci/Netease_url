@@ -260,9 +260,11 @@ class MusicDownloader:
             )
 
         except APIException as e:
-            raise DownloadException(f"API调用失败: {e}")
+            logger.warning("获取音乐信息失败(API): music_id=%s quality=%s - %s", music_id, quality, e, exc_info=True)
+            raise DownloadException(f"API调用失败: {e}") from e
         except Exception as e:
-            raise DownloadException(f"获取音乐信息时发生错误: {e}")
+            logger.exception("获取音乐信息失败: music_id=%s quality=%s", music_id, quality)
+            raise DownloadException(f"获取音乐信息时发生错误: {e}") from e
 
     # ----------- 文件路径 -----------
 
@@ -465,6 +467,7 @@ class MusicDownloader:
             }
 
         except Exception as e:
+            logger.exception("查询下载进度失败: music_id=%s quality=%s", music_id, quality)
             return {
                 "music_id": music_id,
                 "error": str(e),
@@ -520,7 +523,7 @@ class MusicDownloader:
                     with open(cover_tmp, "wb") as cf:
                         cf.write(pic_content)
                 except Exception as e:
-                    logger.warning("封面下载失败，跳过封面写入: %s", e)
+                    logger.warning("封面下载失败，跳过封面写入: %s", e, exc_info=True)
                     cover_tmp = None
 
             # 构造 ffmpeg 命令

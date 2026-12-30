@@ -4,7 +4,7 @@
 
 纯网易云音乐单音源：支持歌曲搜索、单曲解析、歌单解析、专辑解析、音乐下载，并包含**网页登录（扫码 / 手机验证码 / Cookie 导入）**、**1 个主账号 + 最多 5 个子账号 VIP 自动切换**、**「我的歌单」只读同步与自动头像**、**歌单曲目分页**、**歌单后台批量下载**、**多主题皮肤**、**顶部功能标签栏**、**液态玻璃顶栏**和**数据库缓存（默认 SQLite，可切换 MySQL）**。
 
-当前版本：**v2.1.2**
+当前版本：**v2.1.4**
 
 [使用文档](./docs/使用文档.md) · [更新日志](./CHANGELOG.md) · [修改说明](./docs/修改说明.txt)
 
@@ -96,12 +96,19 @@ Netease_url/
 │   └── qr_login.py         # 命令行版二维码登录工具
 ├── tests/
 │   ├── conftest.py
-│   └── test_cache_store.py # 缓存 TTL、LRU、refresh 与账号隔离测试
+│   ├── test_cache_store.py     # 缓存 TTL、LRU、refresh 与账号隔离测试
+│   ├── test_routes.py          # 模板拆分、/health 白名单、路由校验与登录保护测试
+│   ├── test_music_downloader.py # 下载器本地 HTTP 下载、进度与异常日志测试
+│   └── test_http_session.py    # 连接复用与不保存响应 Cookie 测试
 ├── templates/
 │   ├── index.html          # 主页（六页签、我的歌单、分页、液态玻璃顶栏）
 │   ├── login.html          # 网易云登录页（1 主 + 最多 5 子账号、液态玻璃顶栏）
 │   └── web_login.html      # 网页访问保护页（仅 Docker 默认启用）
-├── static/                 # 本地前端依赖（Bootstrap / jQuery / APlayer / Glass-HQ）
+├── static/                 # 本地前端资源
+│   ├── css/                # 从模板拆分出的主页/登录页样式（index.css / login.css）
+│   ├── js/                 # 从模板拆分出的脚本（index.js / login.js / theme-init.js）
+│   ├── vendor/glass-hq/    # Glass-HQ 液态玻璃依赖
+│   └── *.min.*             # Bootstrap / jQuery / APlayer 本地依赖
 ├── docker/
 │   ├── Dockerfile
 │   └── docker-compose.yml  # 完整部署配置（端口 5005，容器名 netease-url）
@@ -126,18 +133,28 @@ Netease_url/
 ├── cookie.txt.example      # 网易云主账号 Cookie 示例
 ├── LICENSE                 # MIT License（Copyright (c) 2024 Suxiaoqinx）
 ├── THIRD_PARTY_NOTICES.md  # 第三方库许可说明
-├── VERSION                 # 唯一版本号来源（当前 2.1.2）
+├── VERSION                 # 唯一版本号来源（当前 2.1.4）
 ├── CHANGELOG.md            # 版本更新日志
 └── README.md
 ```
 
 ## 版本管理
 
-- 项目根目录 `VERSION` 是唯一版本号来源，当前版本为 **`2.1.2`**。
-- 后端启动时读取 `VERSION`：`/health` 与 `/api/info` 的 `version` 字段返回该值，主页、账号登录页、网页访问验证页页脚统一显示当前版本号（如 `v2.1.2`）；`VERSION` 缺失或为空时回退为 `unknown` 并输出警告日志。
-- 后续每次更新至少递增修订号（`2.1.2 → 2.1.3`）；新增较大功能递增次版本号（`2.1.x → 2.2.0`）；不兼容改动递增主版本号（`2.x.x → 3.0.0`）。
+- 项目根目录 `VERSION` 是唯一版本号来源，当前版本为 **`2.1.4`**。
+- 后端启动时读取 `VERSION`：`/health` 与 `/api/info` 的 `version` 字段返回该值，主页、账号登录页、网页访问验证页页脚统一显示当前版本号（如 `v2.1.4`）；`VERSION` 缺失或为空时回退为 `unknown` 并输出警告日志。
+- 后续每次更新至少递增修订号（`2.1.4 → 2.1.5`）；新增较大功能递增次版本号（`2.1.x → 2.2.0`）；不兼容改动递增主版本号（`2.x.x → 3.0.0`）。
 - Docker 构建时 `VERSION` 随 `COPY . .` 复制到容器 `/app/VERSION`，容器内与本地读取同一份版本号，无需在 Docker 配置中重复填写。
 - 每次更新递增 `VERSION` 的同时，必须在 [`CHANGELOG.md`](./CHANGELOG.md) 顶部新增对应版本的更新日志，记录该版本新增、变更与修复内容。
+
+## 测试
+
+```bash
+# 建议在独立虚拟环境执行，避免污染运行环境
+pip install -r requirements.txt pytest
+pytest tests -q
+```
+
+当前测试覆盖缓存层、路由与网页访问保护、下载器、HTTP 连接复用；测试不访问真实网易云接口。
 
 ## 快速开始
 
@@ -346,7 +363,7 @@ volumes:
 - 网页登录成功后会覆盖当前所选账号的 Cookie：主账号覆盖项目根目录的 `cookie.txt`，子账号覆盖 `accounts/cookie_sub_1.txt` ~ `cookie_sub_5.txt`；兼容传入 `slot=sub` 时按子账号1处理。
 - 歌单曲目默认每页 20 条，可切换 20/50/100/200/500 或自定义 1–2000；「一键下载歌单」始终下载整张歌单，不受当前页或每页条数限制。
 - 批量下载与单曲下载统一保存到 `downloads/netease/`；同名文件（`歌手 - 歌名.ext`）已存在会直接跳过；超长中文或 emoji 文件名按 UTF-8 字节截断，避免超过文件系统 255 字节限制。
-- 前端通过 `../static/` 加载样式脚本；直接双击打开 `templates/index.html` 只能查看界面，搜索/解析/下载需要后端服务运行。
+- 前端通过 Flask `url_for('static', filename=...)` 加载样式脚本；直接双击打开 `templates/index.html` 只能查看未渲染模板，搜索/解析/下载需要后端服务运行。
 - 服务默认无登录鉴权，请勿直接暴露到公网；Docker 默认开启网页访问保护，建议设置 `WEB_ACCESS_PASSWORD`。
 - 本项目仅供个人学习与技术交流使用，音乐版权归网易云音乐及版权方所有，请勿用于商业用途或传播侵权内容。
 

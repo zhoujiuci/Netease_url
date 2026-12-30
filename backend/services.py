@@ -133,7 +133,7 @@ class MusicAPIService:
                 file_handler.setFormatter(file_formatter)
                 logger.addHandler(file_handler)
             except Exception as e:
-                logger.warning(f"无法创建日志文件: {e}")
+                logger.warning(f"无法创建日志文件: {e}", exc_info=True)
 
         return logger
 
@@ -154,7 +154,8 @@ class MusicAPIService:
             self.logger.exception(f"读取账号 Cookie 异常: {e}")
             try:
                 return load_cookies(str(ACCOUNT_SLOTS['main']['path']))
-            except Exception:
+            except Exception as fallback_exc:
+                self.logger.exception(f"回退读取主账号 Cookie 失败: {fallback_exc}")
                 return {}
 
     def _extract_music_id(self, id_or_url: str) -> str:
@@ -285,7 +286,7 @@ def _migrate_legacy_sub_cookie() -> None:
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(COOKIE_SUB_LEGACY_FILE.read_text(encoding='utf-8'), encoding='utf-8')
     except Exception as _e:
-        api_service.logger.warning(f"迁移旧子账号 Cookie 失败: {_e}")
+        api_service.logger.exception(f"迁移旧子账号 Cookie 失败: {_e}")
 
 
 _migrate_legacy_sub_cookie()
@@ -522,7 +523,8 @@ def _is_refresh_request(data: Any = None) -> bool:
     try:
         # 同时兼容普通 dict、request.args / request.form（MultiDict）以及直接传入的字符串值
         value = data.get('refresh') if hasattr(data, 'get') else data
-    except Exception:
+    except Exception as exc:
+        logging.getLogger('music_api').debug('解析 refresh 参数失败: %s', exc, exc_info=True)
         value = None
     return str(value or '').strip().lower() in ('1', 'true', 'yes', 'on', 'force')
 
@@ -541,6 +543,6 @@ def _netease_cache_identity() -> str:
         slot = status.get('active_slot')
         if slot:
             return f"{slot}:{_file_mtime_ns(_account_cookie_path(slot))}"
-    except Exception:
-        pass
+    except Exception as exc:
+        logging.getLogger('music_api').warning('读取缓存账号标识失败，回退 anonymous: %s', exc, exc_info=True)
     return 'anonymous'

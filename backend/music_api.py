@@ -10,6 +10,7 @@
 """
 
 import json
+import logging
 import math
 import os
 import re
@@ -27,6 +28,9 @@ from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 from http_session import create_session
+
+
+logger = logging.getLogger('music_api')
 
 
 class QualityLevel(Enum):
@@ -553,6 +557,7 @@ class QRLoginManager:
             print("请安装qrcode库: pip install qrcode")
             return None
         except Exception as e:
+            logger.exception("创建二维码失败: %s", e)
             print(f"创建二维码失败: {e}")
             return None
     
@@ -628,6 +633,7 @@ class QRLoginManager:
             print("\n用户取消登录")
             return None
         except Exception as e:
+            logger.exception("登录过程中发生错误: %s", e)
             print(f"\n登录过程中发生错误: {e}")
             return None
 
@@ -669,7 +675,8 @@ class SMSLoginManager:
                 pass
             return json.loads(decrypted.decode('utf-8'))
         except Exception as e:
-            raise APIException(f"解析登录响应失败: {e}")
+            logger.exception("解析登录响应失败: %s", e)
+            raise APIException(f"解析登录响应失败: {e}") from e
 
     def _post_eapi(self, url: str, payload: Dict[str, Any]) -> Tuple[requests.Response, Dict[str, Any]]:
         config = APIConstants.DEFAULT_CONFIG.copy()
@@ -697,7 +704,8 @@ class SMSLoginManager:
         except APIException:
             raise
         except Exception as e:
-            raise APIException(f"发送验证码异常: {e}")
+            logger.exception("发送验证码异常: %s", e)
+            raise APIException(f"发送验证码异常: {e}") from e
 
     def login_with_captcha(self, phone: str, captcha: str, country_code: str = '86') -> Dict[str, Any]:
         """使用手机号和短信验证码登录，返回 Cookie 与账号信息"""
@@ -744,7 +752,8 @@ class SMSLoginManager:
         except APIException:
             raise
         except Exception as e:
-            raise APIException(f"手机登录异常: {e}")
+            logger.exception("手机登录异常: %s", e)
+            raise APIException(f"手机登录异常: {e}") from e
 
 
 # 向后兼容的函数接口
@@ -871,7 +880,8 @@ def _fetch_vip_expire_timestamp(cookies: Dict[str, str], headers: Dict[str, str]
             timestamps.extend(_collect_expire_timestamps(data))
             if timestamps:
                 break
-        except Exception:
+        except Exception as e:
+            logger.debug("获取 VIP 到期时间失败，尝试下一个接口: %s", e, exc_info=True)
             continue
     return max(timestamps) if timestamps else 0
 
@@ -1006,6 +1016,7 @@ def fetch_account_info(cookies: Dict[str, str]) -> Dict[str, Any]:
             return result
         except Exception as e:
             last_error = str(e)
+            logger.warning("获取网易云账号信息失败: %s", e, exc_info=True)
             continue
 
     if had_valid_response:
