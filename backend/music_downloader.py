@@ -16,8 +16,8 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 import os
-import re
 import shutil
 import subprocess
 import tempfile
@@ -32,6 +32,14 @@ import aiohttp
 import requests
 
 from music_api import APIException, NeteaseAPI, load_cookies
+from file_utils import build_safe_filename, sanitize_filename_text
+from http_session import create_session
+
+logger = logging.getLogger('music_api')
+
+
+# 下载模块独立的连接池：不保存 CDN 响应 Cookie，避免影响 API 登录态
+_DOWNLOAD_SESSION = create_session(pool_connections=8, pool_maxsize=16)
 
 
 # ============ 类型定义 ============
@@ -153,12 +161,8 @@ class MusicDownloader:
     # ----------- 工具方法 -----------
 
     def _sanitize_filename(self, filename: str) -> str:
-        """清理文件名非法字符"""
-        filename = re.sub(r'[<>:"/\\|?*]', '_', filename)
-        filename = filename.strip(' .')
-        if len(filename) > 200:
-            filename = filename[:200]
-        return filename or "unknown"
+        """清理文件名非法字符（兼容保留方法，长度由 build_safe_filename 控制）"""
+        return sanitize_filename_text(filename)
 
     def _determine_file_extension(
         self,
@@ -263,14 +267,13 @@ class MusicDownloader:
     # ----------- 文件路径 -----------
 
     def _build_file_path(self, music_info: MusicInfo) -> Path:
-        """根据 MusicInfo 生成下载文件路径"""
-        filename = f"{music_info.artists} - {music_info.name}"
-        safe = self._sanitize_filename(filename)
+        """根据 MusicInfo 生成下载文件路径（按 UTF-8 字节限制长度）"""
+        stem = f"{music_info.artists} - {music_info.name}"
         ext = self._determine_file_extension(
             music_info.download_url,
             api_type=music_info.file_type,
         )
-        return self.download_dir / f"{safe}{ext}"
+        return self.download_dir / build_safe_filename(stem, ext)
 
     # ----------- 下载（同步） -----------
 
@@ -295,12 +298,12 @@ class MusicDownloader:
                 )
 
             # 流式下载
-            response = requests.get(music_info.download_url, stream=True, timeout=30)
-            response.raise_for_status()
-            with open(file_path, "wb") as f:
-                for chunk in response.iter_content(chunk_size=8192):
-                    if chunk:
-                        f.write(chunk)
+            with _DOWNLOAD_SESSION.get(music_info.download_url, stream=True, timeout=30) as response:
+                response.raise_for_status()
+                with open(file_path, "wb") as f:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        if chunk:
+                            f.write(chunk)
 
             # 写入元数据（失败不影响主流程）
             self._write_metadata_with_ffmpeg(file_path, music_info)
@@ -315,8 +318,10 @@ class MusicDownloader:
         except DownloadException:
             raise
         except requests.RequestException as e:
+            logger.exception("下载音乐失败: music_id=%s quality=%s", music_id, quality)
             return DownloadResult(success=False, error_message=f"下载请求失败: {e}")
         except Exception as e:
+            logger.exception("下载音乐异常: music_id=%s quality=%s", music_id, quality)
             return DownloadResult(success=False, error_message=f"下载过程中发生错误: {e}")
 
     # ----------- 下载（异步） -----------
@@ -359,8 +364,10 @@ class MusicDownloader:
         except DownloadException:
             raise
         except aiohttp.ClientError as e:
+            logger.exception("异步下载失败: music_id=%s quality=%s", music_id, quality)
             return DownloadResult(success=False, error_message=f"异步下载请求失败: {e}")
         except Exception as e:
+            logger.exception("异步下载异常: music_id=%s quality=%s", music_id, quality)
             return DownloadResult(success=False, error_message=f"异步下载过程中发生错误: {e}")
 
     # ----------- 下载到内存 -----------
@@ -373,15 +380,18 @@ class MusicDownloader:
         """下载音乐到内存"""
         try:
             music_info = self.get_music_info(music_id, quality)
-            resp = requests.get(music_info.download_url, timeout=30)
-            resp.raise_for_status()
-            return True, BytesIO(resp.content), music_info
+            with _DOWNLOAD_SESSION.get(music_info.download_url, timeout=30) as resp:
+                resp.raise_for_status()
+                content = resp.content
+            return True, BytesIO(content), music_info
 
         except DownloadException:
             raise
         except requests.RequestException as e:
+            logger.exception("下载到内存失败: music_id=%s", music_id)
             raise DownloadException(f"下载到内存失败: {e}")
         except Exception as e:
+            logger.exception("内存下载异常: music_id=%s", music_id)
             raise DownloadException(f"内存下载过程中发生错误: {e}")
 
     # ----------- 批量下载 -----------
@@ -404,6 +414,11 @@ class MusicDownloader:
         processed: List[DownloadResult] = []
         for i, r in enumerate(results):
             if isinstance(r, Exception):
+                logger.error(
+                    "异步批量下载单曲异常: music_id=%s",
+                    music_ids[i],
+                    exc_info=(type(r), r, r.__traceback__),
+                )
                 processed.append(DownloadResult(
                     success=False,
                     error_message=f"下载音乐ID {music_ids[i]} 时发生异常: {r}",
@@ -497,14 +512,15 @@ class MusicDownloader:
             # 下载封面到临时文件
             if music_info.pic_url:
                 try:
-                    pic_resp = requests.get(music_info.pic_url, timeout=10)
-                    pic_resp.raise_for_status()
+                    with _DOWNLOAD_SESSION.get(music_info.pic_url, timeout=10) as pic_resp:
+                        pic_resp.raise_for_status()
+                        pic_content = pic_resp.content
                     fd, cover_tmp = tempfile.mkstemp(suffix=".jpg", dir=str(self.download_dir))
                     os.close(fd)
                     with open(cover_tmp, "wb") as cf:
-                        cf.write(pic_resp.content)
+                        cf.write(pic_content)
                 except Exception as e:
-                    print(f"封面下载失败，跳过封面写入: {e}")
+                    logger.warning("封面下载失败，跳过封面写入: %s", e)
                     cover_tmp = None
 
             # 构造 ffmpeg 命令
@@ -568,7 +584,7 @@ class MusicDownloader:
             print(f"ffmpeg 可执行文件未找到: {ffmpeg_path}")
             return False
         except Exception as e:
-            print(f"ffmpeg 写入元数据异常: {e}")
+            logger.exception("ffmpeg 写入元数据异常")
             return False
         finally:
             # 清理封面临时文件

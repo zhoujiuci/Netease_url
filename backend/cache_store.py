@@ -24,7 +24,7 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import quote, urlparse
 
-import requests
+from http_session import create_session
 
 logger = logging.getLogger('music_api')
 
@@ -71,6 +71,7 @@ TTL_MY_PLAYLISTS = 300            # 我的歌单列表：5 分钟（手动刷新
 TTL_AVATAR_IMAGE = 7 * 24 * 3600  # 头像图片：7 天
 TTL_COVER_IMAGE = 30 * 24 * 3600  # 封面图片：30 天
 IMAGE_FETCH_MAX_BYTES = 20 * 1024 * 1024
+_IMAGE_SESSION = create_session(pool_connections=4, pool_maxsize=16)
 
 # 允许缓存/代理的网易云图片域名（按后缀严格匹配，避免 SSRF）
 ALLOWED_IMAGE_HOSTS = (
@@ -860,8 +861,8 @@ def _cache_cleanup_loop() -> None:
     while not _cleanup_stop_event.wait(CACHE_CLEANUP_INTERVAL_SEC):
         try:
             run_cache_cleanup()
-        except Exception as exc:
-            logger.warning('后台缓存清理异常: %s', exc)
+        except Exception:
+            logger.exception('后台缓存清理异常')
 
 
 def start_cache_cleanup() -> None:
@@ -1103,7 +1104,7 @@ def _download_image(url: str, source: str = 'netease') -> Optional[Tuple[bytes, 
         'Accept': 'image/avif,image/webp,image/apng,image/png,image/jpeg,image/*,*/*;q=0.8',
     }
     try:
-        with requests.get(normalized, headers=headers, timeout=15, stream=True, allow_redirects=True) as resp:
+        with _IMAGE_SESSION.get(normalized, headers=headers, timeout=15, stream=True, allow_redirects=True) as resp:
             if resp.status_code != 200:
                 logger.warning('图片下载失败 %s: HTTP %s', normalized[:120], resp.status_code)
                 return None
@@ -1235,4 +1236,4 @@ _init_backend()
 try:
     run_cache_cleanup()
 except Exception as _cleanup_error:  # pragma: no cover - 启动清理失败不阻塞服务启动
-    logger.warning('缓存启动清理失败: %s', _cleanup_error)
+    logger.exception('缓存启动清理失败')

@@ -1,8 +1,45 @@
 # 更新日志
 
-本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.1.0`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
+本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.1.2`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
 
 > 说明：`2.0.0` 及之前的历史条目为 2026-12-30 根据 Git 提交记录、README、使用文档和界面截图整理补记，日期为大致归档时间，不代表精确的发布时间。
+
+## [2.1.2] - 2026-12-30
+
+### 变更
+
+- 将 `backend/main.py` 拆分为应用入口 + `backend/services.py` + `backend/blueprints/`（`pages` / `login` / `music` / `download` / `cache`）五个 Blueprint，原有 30 条路由路径与请求方法保持不变。
+- 新增 `backend/http_session.py` 统一创建带连接池且不保存响应 Cookie 的 Session；下载音频、封面、缓存图片、短链检查、我的歌单和网易云 API 请求统一复用连接池。
+- 批量下载 worker、下载器、缓存清理和主要接口入口改用 `logger.exception` 记录 traceback，对外错误响应格式保持不变。
+- 新增 `tests/test_cache_store.py`（pytest + 临时 SQLite），覆盖 TTL 过期、超量 LRU 清理到约 90%、`refresh=True` 绕过缓存和账号槽位缓存隔离。
+- `VERSION` 递增至 `2.1.2`。
+
+### 修复
+
+- 清理 `backend/main.py` 文件头注释中误粘贴的个人面板地址，恢复为纯 `音乐搜索` 说明。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt` 中的目录结构、版本号与本次优化说明。
+
+## [2.1.1] - 2026-12-30
+
+### 变更
+
+- `backend/music_api.py` 新增模块级 `requests.Session` + `HTTPAdapter(pool_connections=8, pool_maxsize=16)`，并将歌词、搜索、歌单、专辑、账号信息、VIP 查询等网易云请求统一接入连接复用；Session 不保存响应 Cookie，Cookie 仍按请求显式传入，避免主/子账号串 Cookie。
+- `scripts/start.sh` 改为条件安装：`ffmpeg` 已存在时跳过 `apk add`，关键 Python 依赖可正常 import 时跳过 `pip install`，仅在缺失时安装；`docker/Dockerfile` 同步为 `scripts/start.sh` 增加执行权限。
+- `backend/main.py` 与 `backend/music_downloader.py` 统一使用新增的 `backend/file_utils.py` 生成安全文件名：过滤非法字符并按 UTF-8 字节截断，保留扩展名和 `[quality]` 后缀。
+- `requirements.txt` 移除后端未直接使用的 `colorama`。
+- `VERSION` 递增至 `2.1.1`。
+
+### 修复
+
+- 修复 `_read_app_version()` 在 `VERSION` 缺失或为空时回退为硬编码 `2.0.0` 的问题，现回退为 `unknown` 并输出警告日志。
+- 修复超长中文或 emoji 歌名超过文件系统 255 字节限制导致 `/download` 保存失败或 ffmpeg 写元数据失败的问题；文件名上限预留 `.tagging` 临时文件所需字节（最终名称上限 247 字节）。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt` 中的版本号、目录结构与启动脚本说明。
 
 ## [2.1.0] - 2026-12-30
 

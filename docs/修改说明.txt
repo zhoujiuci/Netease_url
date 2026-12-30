@@ -43,3 +43,17 @@ Netease_url 修改版说明
 - 下载目录统一为 downloads/netease/（容器内 /app/downloads/netease），支持子目录自动创建；已存在同名文件自动跳过
 - 新增根目录 VERSION 与 CHANGELOG.md，后端接口和三个页面页脚统一显示当前版本号
 - 详细更新见根目录 CHANGELOG.md、README.md 与 docs/使用文档.md
+
+后续优化说明（v2.1.1）：
+- backend/music_api.py 统一使用模块级 requests.Session + HTTPAdapter 复用网易云 API 连接，Cookie 仍按请求显式传入，Session 不保存响应 Cookie
+- scripts/start.sh 改为条件安装（ffmpeg 与关键 Python 依赖已存在则跳过安装），Dockerfile 为 entrypoint.sh 和 start.sh 补执行权限
+- 新增 backend/file_utils.py，/download 与下载器统一按 UTF-8 字节截断文件名（最终名称上限 247 字节，为 .tagging 临时文件预留 8 字节），保留扩展名与音质后缀
+- VERSION 缺失或为空时回退为 unknown 并输出警告日志，不再硬编码 2.0.0
+- requirements.txt 移除未直接使用的 colorama；当前版本递增为 2.1.1
+
+后续优化说明（v2.1.2）：
+- backend/main.py 拆分为入口 + services.py + blueprints/（pages/login/music/download/cache），原有路由路径与请求方法保持兼容
+- 新增 backend/http_session.py，下载音频/封面、缓存图片、短链检查、我的歌单与网易云 API 请求统一使用连接池 Session，且不保存响应 Cookie
+- 批量下载 worker、下载器、缓存清理和主要接口入口改用 logger.exception 记录 traceback，对外错误响应保持不变
+- 新增 tests/test_cache_store.py（pytest + 临时 SQLite），覆盖 TTL、LRU 清理、refresh 绕过与账号槽位隔离
+- 修复 main.py 文档注释中误粘贴的面板 URL；当前版本递增为 2.1.2

@@ -26,6 +26,8 @@ import requests
 from cryptography.hazmat.primitives import padding
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
+from http_session import create_session
+
 
 class QualityLevel(Enum):
     """音质等级枚举"""
@@ -108,6 +110,15 @@ class CryptoUtils:
         return CryptoUtils.hex_digest(enc)
 
 
+# 模块级共享 Session，复用连接池；Cookie 每次按请求显式传入，不依赖 Session 保存登录态
+_API_SESSION = create_session(pool_connections=8, pool_maxsize=16)
+
+
+def get_api_session() -> requests.Session:
+    """返回共享 API Session；响应 Cookie 不会被保存。"""
+    return _API_SESSION
+
+
 class HTTPClient:
     """HTTP客户端类"""
     
@@ -123,7 +134,7 @@ class HTTPClient:
         request_cookies.update(cookies)
         
         try:
-            response = requests.post(url, headers=headers, cookies=request_cookies, 
+            response = _API_SESSION.post(url, headers=headers, cookies=request_cookies,
                                    data={"params": params}, timeout=30)
             response.raise_for_status()
             return response.text
@@ -142,7 +153,7 @@ class HTTPClient:
         request_cookies.update(cookies)
         
         try:
-            response = requests.post(url, headers=headers, cookies=request_cookies, 
+            response = _API_SESSION.post(url, headers=headers, cookies=request_cookies,
                                    data={"params": params}, timeout=30)
             response.raise_for_status()
             return response
@@ -215,7 +226,7 @@ class NeteaseAPI:
         """
         try:
             data = {'c': json.dumps([{"id": song_id, "v": 0}])}
-            response = requests.post(APIConstants.SONG_DETAIL_V3, data=data, timeout=30)
+            response = _API_SESSION.post(APIConstants.SONG_DETAIL_V3, data=data, timeout=30)
             response.raise_for_status()
             
             result = response.json()
@@ -259,7 +270,7 @@ class NeteaseAPI:
                 'Referer': APIConstants.REFERER
             }
             
-            response = requests.post(APIConstants.LYRIC_API, data=data, 
+            response = _API_SESSION.post(APIConstants.LYRIC_API, data=data,
                                    headers=headers, cookies=cookies, timeout=30)
             response.raise_for_status()
             
@@ -294,7 +305,7 @@ class NeteaseAPI:
                 'Referer': APIConstants.REFERER
             }
             
-            response = requests.post(APIConstants.SEARCH_API, data=data, 
+            response = _API_SESSION.post(APIConstants.SEARCH_API, data=data,
                                    headers=headers, cookies=cookies, timeout=30)
             response.raise_for_status()
             
@@ -339,7 +350,7 @@ class NeteaseAPI:
                 'Referer': APIConstants.REFERER
             }
             
-            response = requests.post(APIConstants.PLAYLIST_DETAIL_API, data=data, 
+            response = _API_SESSION.post(APIConstants.PLAYLIST_DETAIL_API, data=data,
                                    headers=headers, cookies=cookies, timeout=30)
             response.raise_for_status()
             
@@ -364,7 +375,7 @@ class NeteaseAPI:
                 batch_ids = track_ids[i:i+100]
                 song_data = {'c': json.dumps([{'id': int(sid), 'v': 0} for sid in batch_ids])}
                 
-                song_resp = requests.post(APIConstants.SONG_DETAIL_V3, data=song_data, 
+                song_resp = _API_SESSION.post(APIConstants.SONG_DETAIL_V3, data=song_data,
                                         headers=headers, cookies=cookies, timeout=30)
                 song_resp.raise_for_status()
                 
@@ -404,7 +415,7 @@ class NeteaseAPI:
                 'Referer': APIConstants.REFERER
             }
             
-            response = requests.get(url, headers=headers, cookies=cookies, timeout=30)
+            response = _API_SESSION.get(url, headers=headers, cookies=cookies, timeout=30)
             response.raise_for_status()
             
             result = response.json()
@@ -843,7 +854,7 @@ def _fetch_vip_expire_timestamp(cookies: Dict[str, str], headers: Dict[str, str]
     timestamps = _collect_expire_timestamps(fallback_data)
     for url in VIP_INFO_APIS:
         try:
-            response = requests.get(
+            response = _API_SESSION.get(
                 url,
                 cookies=cookies,
                 headers=headers,
@@ -940,7 +951,7 @@ def fetch_account_info(cookies: Dict[str, str]) -> Dict[str, Any]:
     had_valid_response = False
     for url in ACCOUNT_INFO_APIS:
         try:
-            response = requests.get(
+            response = _API_SESSION.get(
                 url,
                 cookies=cookies,
                 headers=headers,
