@@ -1,8 +1,44 @@
 # 更新日志
 
-本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.1.4`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
+本文件记录网易云音乐工具箱（Netease_url 修改版）的版本更新。项目版本号以根目录 `VERSION` 为唯一来源，当前为 `2.2.1`；发布新版本时同步更新 `VERSION`、本文件、`README.md` 和 `docs/使用文档.md`。
 
 > 说明：`2.0.0` 及之前的历史条目为 2026-12-30 根据 Git 提交记录、README、使用文档和界面截图整理补记，日期为大致归档时间，不代表精确的发布时间。
+
+## [2.2.1] - 2027-01-01
+
+### 变更
+
+- 组件来源：按 `uiverse-io/galaxy`（MIT）挑选 4 个组件，复制交互结构与动效思路后改写为项目 `tokens.css` 令牌与四套皮肤配色，不直接套用原始样式：
+  - `Buttons/0x-Sarthak_hungry-penguin-30.html`（CTA 箭头 + 右侧扩散底块）→ 5 个表单主按钮（搜索 / 解析 / 解析歌单 / 解析专辑 / 下载音乐）：新增 `btn-cta`、`btn-label` 与内联箭头 SVG；扩散层静置隐藏、悬停/键盘聚焦时从右侧扩散铺满；原 0.8s/2s 动画缩短为 0.3s/0.25s；极光蓝悬停底色较亮，扩散层通过 `--accent-sheen: rgba(255,255,255,0.06)` 降到 6%，保证白字对比度仍 ≥ 4.5:1。
+  - `Inputs/Alien14k_honest-goat-49.html`（`:placeholder-shown` 浮动标签）→ 歌曲搜索关键词、返回数量、歌曲 ID / 歌单 ID / 专辑 ID / 音乐 ID 共 6 个输入框：标签在输入框内部上浮，不切边框；静置用 `--placeholder`、上浮用 `--label-2`、聚焦用 `--accent-text`，四套皮肤对比度均 ≥ 4.5:1；数字输入隐藏浏览器上下箭头。
+  - `Toggle-switches/AbanoubMagdy1_pink-panda-32.html`（带回弹的弹簧旋钮）→「强制刷新」开关：旋钮位移改用 `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`，按住时旋钮拉宽；颜色、焦点环与 44px 点击区仍按项目令牌与 HIG。
+  - `loaders/AHMED-MIT_curly-rabbit-4.html`（同心双环加载器）→ 登录页二维码占位 `.spinner`（外圈浅灰 + 内圈反向强调色）与按钮忙碌态 `.btn-spinner`（16px 双环）；浅底按钮的 spinner 跟随文字颜色；减少动态时停止旋转并保留文字状态。
+- `index.js` / `login.js` 的按钮忙碌态改为保存并还原按钮原始 HTML，忙碌时显示 spinner + 进行中文案，避免覆盖主按钮箭头；`index.js` 的「下载音乐」也复用 `setBusy`。
+- 新增 `static/favicon.svg`（品牌红底 ♪ 圆角图标），主页、登录页、网页访问验证页统一用 `url_for('static', filename='favicon.svg')` 引用，消除控制台 `favicon.ico` 404。
+- `THIRD_PARTY_NOTICES.md` 增加 `uiverse-io/galaxy` 组件改写来源与 MIT 许可说明；`tests/test_routes.py` 增加 `favicon.svg` 链接与可访问性断言。
+- `VERSION` 递增至 `2.2.1`。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt`、`THIRD_PARTY_NOTICES.md`；`docs/screenshots/` 六张界面截图按新组件与浮动标签界面重新截取。
+
+## [2.2.0] - 2027-01-01
+
+### 变更
+
+- 引入共享设计令牌 `static/css/tokens.css`：主页、登录页、访问验证页共用一套语义变量（四套皮肤颜色、字体、字号、圆角、动效），去掉三处重复的主题变量定义。
+- 按 Apple HIG 收敛视觉层次：液态玻璃只保留在顶栏功能层（皮肤栏、登录入口、功能分段导航、返回链接），内容卡片、列表、歌词框、登录卡片改为实色标准材质，去掉背景模糊、发光投影、渐变按钮与霓虹配色。
+- 四套皮肤主按钮改为实色强调色；占位符、次文字、链接、错误/成功/警告/VIP 状态色全部按 WCAG 4.5:1 重新计算；新增 `prefers-contrast: more` 高对比度配色。
+- 无障碍：全站键盘 `:focus-visible` 焦点环；触屏设备可点控件最小 44px；最小字号提高到 12px；功能页签与登录方式补全 `role="tab"`、`aria-selected`、`aria-controls`，皮肤按钮、账号卡与「本次登录保存到」补 `aria-pressed`；「我的歌单」列表项与账号卡支持键盘 Enter / 空格操作。
+- 系统偏好：`theme-init.js` 首次访问跟随 `prefers-color-scheme`（浅色→浅色清爽，深色→深色网易红），有 `localStorage` 记录时仍以用户选择为准；新增 `prefers-reduced-motion`、`prefers-reduced-transparency` 支持，开启时关闭动画并停用 Glass-HQ、玻璃表面回退为实色。
+- 交互反馈：搜索、单曲 / 歌单 / 专辑解析、音乐下载、批量下载的 `alert()` 校验与结果提示改为表单下方行内状态（`role="status"`、`aria-live="polite"`），请求期间按钮禁用并显示「搜索中… / 解析中…」等文案；首次进入显示空状态引导。
+- 界面细节：顶栏与内容列统一 920px 对齐；功能页签改为玻璃分段控件（去掉选中态底块 + 红色短下划线的双重信号）；单曲解析结果由六色徽标改为「标签—值」信息行；列表行内「解析」为强调文字按钮、「下载」为浅色填充（tinted）按钮，每屏只保留一个主按钮；缓存说明精简为一行，「强制刷新」改为系统风格开关（仍沿用原 `#force-refresh` 复选框，接口参数不变）；移动端功能页签改为 3×2 网格、首页皮肤栏折叠为圆点；登录页标题去除 Cookie 文件路径等技术细节；访问验证页改用共享令牌并支持已保存皮肤。
+- 路由测试补充 `tokens.css` 链接与可访问性断言。
+- `VERSION` 递增至 `2.2.0`。
+
+### 文档
+
+- 同步更新 `README.md`、`docs/使用文档.md`、`docs/修改说明.txt` 中的版本号与界面说明。
 
 ## [2.1.4] - 2026-12-30
 

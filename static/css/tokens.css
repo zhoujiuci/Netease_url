@@ -1,0 +1,334 @@
+/* ==========================================================================
+   共享设计令牌（index / login / web-login 三页共用）
+   语义命名参考 Apple HIG（label / secondaryLabel / separator / background…），
+   四套皮肤（深色网易红 / 浅色清爽 / 黑胶复古 / 极光蓝）统一在这份文件里定义。
+   所有文字色已按 WCAG 4.5:1 计算，改色后请用 apple-design 的 contrast.mjs 复验。
+   ========================================================================== */
+
+:root {
+    /* 字体：系统字体栈，不加载外部字体 */
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --font-heading: var(--font-sans);
+
+    /* 字号尺度（rem，随浏览器字号缩放；最小 0.75rem = 12px） */
+    --text-title: 1.5rem;       /* 品牌大标题 24px */
+    --text-title-2: 1.25rem;    /* 区块标题 20px */
+    --text-headline: 1.125rem;  /* 条目标题 18px */
+    --text-body: 0.9375rem;     /* 正文 15px */
+    --text-subhead: 0.875rem;   /* 次要正文 14px */
+    --text-footnote: 0.8125rem; /* 脚注 13px */
+    --text-caption: 0.75rem;    /* 最小说明文字 12px */
+
+    /* 圆角：卡片 22 / 控件 14 / 小控件 10 / 胶囊 */
+    --radius-card: 22px;
+    --radius-control: 14px;
+    --radius-small: 10px;
+    --radius-pill: 999px;
+
+    /* 间距 */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    /* 动效 */
+    --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --duration-standard: 0.3s;
+
+    /* 触控最小点击区 */
+    --hit-min: 44px;
+}
+
+/* ============ 深色网易红（默认深色） ============ */
+:root,
+[data-theme="netease-dark"] {
+    --bg: #0f1116;
+    --bg-cell: #1b1d25;
+    --bg-elevated: #23262f;
+    --label: #f2f3f5;
+    --label-2: #9aa1ad;
+    --label-3: rgba(255, 255, 255, 0.30);
+    --separator: rgba(255, 255, 255, 0.12);
+    --placeholder: #8e96a5;
+    --fill-2: rgba(255, 255, 255, 0.06);
+    --fill: rgba(255, 255, 255, 0.12);
+    --hover-bg: rgba(255, 255, 255, 0.08);
+    --input-bg: rgba(255, 255, 255, 0.06);
+    --input-border: rgba(255, 255, 255, 0.14);
+    --option-bg: #1b1d25;
+    --progress-bg: rgba(255, 255, 255, 0.10);
+    --lyric-bg: rgba(255, 255, 255, 0.04);
+    --player-bg: rgba(255, 255, 255, 0.04);
+    --accent: #ff4257;
+    --accent-fill: #d0021f;
+    --accent-fill-hover: #b00118;
+    --accent-text: #ff5f70;
+    --accent-soft: rgba(230, 0, 38, 0.16);
+    --accent-border: rgba(255, 66, 87, 0.50);
+    --accent-sheen: rgba(255, 255, 255, 0.18);
+    --focus-ring: rgba(255, 66, 87, 0.30);
+    --danger-text: #ff6b7a;
+    --red-fill: #c62a24;
+    --green: #35c878;
+    --warning: #f0b84b;
+    --vip: #f5c451;
+    --aplayer-theme: #ff4257;
+    --logo-radius: 12px;
+    --glass-bg: rgba(28, 30, 38, 0.55);
+    --glass-bg-hover: rgba(40, 43, 54, 0.65);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --glass-highlight: rgba(255, 255, 255, 0.30);
+    --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    --glass-track: rgba(255, 255, 255, 0.06);
+    --glass-active-bg: rgba(255, 255, 255, 0.16);
+    --glass-active-border: rgba(255, 255, 255, 0.22);
+    --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239aa1ad' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ============ 浅色清爽 ============ */
+[data-theme="light-fresh"] {
+    --bg: #f2f2f7;
+    --bg-cell: #ffffff;
+    --bg-elevated: #ffffff;
+    --label: #1d2129;
+    --label-2: #5f6773;
+    --label-3: rgba(60, 60, 67, 0.30);
+    --separator: rgba(60, 60, 67, 0.16);
+    --placeholder: #5f6773;
+    --fill-2: rgba(120, 120, 128, 0.12);
+    --fill: rgba(120, 120, 128, 0.20);
+    --hover-bg: rgba(15, 23, 42, 0.05);
+    --input-bg: #ffffff;
+    --input-border: #d8dce4;
+    --option-bg: #ffffff;
+    --progress-bg: #e5e7ee;
+    --lyric-bg: #f7f8fb;
+    --player-bg: #f7f8fb;
+    --accent: #d1001f;
+    --accent-fill: #d1001f;
+    --accent-fill-hover: #b8001c;
+    --accent-text: #c2001f;
+    --accent-soft: rgba(209, 0, 31, 0.08);
+    --accent-border: rgba(209, 0, 31, 0.40);
+    --accent-sheen: rgba(255, 255, 255, 0.18);
+    --focus-ring: rgba(209, 0, 31, 0.22);
+    --danger-text: #c0392b;
+    --red-fill: #c0392b;
+    --green: #0a7a45;
+    --warning: #8f5a06;
+    --vip: #855c00;
+    --aplayer-theme: #d1001f;
+    --logo-radius: 14px;
+    --glass-bg: rgba(255, 255, 255, 0.62);
+    --glass-bg-hover: rgba(255, 255, 255, 0.80);
+    --glass-border: rgba(255, 255, 255, 0.86);
+    --glass-highlight: rgba(255, 255, 255, 0.95);
+    --glass-shadow: 0 8px 24px rgba(31, 45, 80, 0.10);
+    --glass-track: rgba(120, 120, 128, 0.12);
+    --glass-active-bg: rgba(255, 255, 255, 0.92);
+    --glass-active-border: rgba(255, 255, 255, 0.96);
+    --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%235f6773' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ============ 黑胶复古 ============ */
+[data-theme="vinyl-retro"] {
+    --bg: #17110c;
+    --bg-cell: #261b13;
+    --bg-elevated: #32241a;
+    --label: #f3e7d3;
+    --label-2: #b7a58b;
+    --label-3: rgba(243, 231, 211, 0.32);
+    --separator: rgba(214, 178, 120, 0.20);
+    --placeholder: #a8947b;
+    --fill-2: rgba(255, 232, 190, 0.06);
+    --fill: rgba(255, 232, 190, 0.12);
+    --hover-bg: rgba(255, 232, 190, 0.10);
+    --input-bg: rgba(255, 232, 190, 0.06);
+    --input-border: rgba(214, 178, 120, 0.26);
+    --option-bg: #261b13;
+    --progress-bg: rgba(255, 232, 190, 0.12);
+    --lyric-bg: rgba(255, 232, 190, 0.05);
+    --player-bg: rgba(255, 232, 190, 0.05);
+    --accent: #e0705a;
+    --accent-fill: #b3261e;
+    --accent-fill-hover: #96201a;
+    --accent-text: #e0705a;
+    --accent-soft: rgba(179, 38, 30, 0.20);
+    --accent-border: rgba(224, 112, 90, 0.55);
+    --accent-sheen: rgba(255, 255, 255, 0.18);
+    --focus-ring: rgba(224, 112, 90, 0.28);
+    --danger-text: #ff8a7a;
+    --red-fill: #a3261f;
+    --green: #57c98a;
+    --warning: #e8c07d;
+    --vip: #e8c07d;
+    --aplayer-theme: #e0705a;
+    --font-heading: Georgia, "Times New Roman", "Songti SC", "STSong", "SimSun", serif;
+    --logo-radius: 50%;
+    --glass-bg: rgba(46, 32, 22, 0.55);
+    --glass-bg-hover: rgba(58, 40, 27, 0.65);
+    --glass-border: rgba(255, 226, 178, 0.24);
+    --glass-highlight: rgba(255, 244, 220, 0.42);
+    --glass-shadow: 0 8px 28px rgba(0, 0, 0, 0.40);
+    --glass-track: rgba(255, 232, 190, 0.06);
+    --glass-active-bg: rgba(255, 235, 200, 0.16);
+    --glass-active-border: rgba(255, 226, 178, 0.30);
+    --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23b7a58b' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ============ 极光蓝 ============ */
+[data-theme="aurora-blue"] {
+    --bg: #081120;
+    --bg-cell: #0e1c31;
+    --bg-elevated: #16294a;
+    --label: #edf7ff;
+    --label-2: #8fa6c4;
+    --label-3: rgba(237, 247, 255, 0.30);
+    --separator: rgba(125, 211, 252, 0.16);
+    --placeholder: #7d93b4;
+    --fill-2: rgba(125, 211, 252, 0.08);
+    --fill: rgba(125, 211, 252, 0.14);
+    --hover-bg: rgba(125, 211, 252, 0.10);
+    --input-bg: rgba(125, 211, 252, 0.06);
+    --input-border: rgba(125, 211, 252, 0.18);
+    --option-bg: #0e1c31;
+    --progress-bg: rgba(125, 211, 252, 0.12);
+    --lyric-bg: rgba(125, 211, 252, 0.05);
+    --player-bg: rgba(125, 211, 252, 0.05);
+    --accent: #67e8f9;
+    --accent-fill: #2470e0;
+    --accent-fill-hover: #1a66d6;
+    --accent-text: #67e8f9;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --accent-border: rgba(103, 232, 249, 0.50);
+    /* 极光蓝悬停底色较亮，扩散层降到 6%，保证白字仍 ≥ 4.5:1 */
+    --accent-sheen: rgba(255, 255, 255, 0.06);
+    --focus-ring: rgba(103, 232, 249, 0.30);
+    --danger-text: #ff9aa5;
+    --red-fill: #b81f3a;
+    --green: #4dd6a0;
+    --warning: #f0c674;
+    --vip: #f0c674;
+    --aplayer-theme: #67e8f9;
+    --logo-radius: 14px;
+    --glass-bg: rgba(14, 28, 52, 0.55);
+    --glass-bg-hover: rgba(22, 41, 74, 0.65);
+    --glass-border: rgba(186, 230, 253, 0.22);
+    --glass-highlight: rgba(230, 248, 255, 0.40);
+    --glass-shadow: 0 8px 28px rgba(1, 8, 22, 0.45);
+    --glass-track: rgba(125, 211, 252, 0.06);
+    --glass-active-bg: rgba(190, 232, 255, 0.17);
+    --glass-active-border: rgba(186, 230, 253, 0.30);
+    --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%238fa6c4' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+/* ============ 按钮忙碌态：同心双环加载器 ============
+   改写自 uiverse-io/galaxy（MIT）loaders/AHMED-MIT_curly-rabbit-4.html：
+   外圈慢速浅色轨道 + 内圈反向快速强调环；减少动态时由全局规则停止旋转。 */
+.btn-spinner {
+    --spinner-ring: rgba(255, 255, 255, 0.35);
+    --spinner-accent: #ffffff;
+    position: relative;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    border-color: var(--spinner-ring) transparent;
+    animation: ui-spin 0.9s linear infinite;
+}
+
+.btn-spinner::before {
+    content: "";
+    position: absolute;
+    inset: 1.5px;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    border-color: var(--spinner-accent) transparent;
+    animation: ui-spin 0.5s linear infinite reverse;
+}
+
+/* 浅底按钮（幽灵按钮 / 文字按钮 / 浅色填充按钮）上的 spinner 跟随文字颜色 */
+.btn-ghost .btn-spinner,
+.btn-plain .btn-spinner,
+.btn-tinted .btn-spinner,
+.btn-outline-primary .btn-spinner,
+.btn-outline-secondary .btn-spinner {
+    --spinner-ring: var(--fill);
+    --spinner-accent: currentColor;
+}
+
+@keyframes ui-spin {
+    to { transform: rotate(1turn); }
+}
+
+/* ============ 键盘焦点环（3px，外偏移 2px） ============ */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible,
+summary:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ============ 系统无障碍偏好 ============ */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto !important;
+    }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}
+
+/* 减少透明度：玻璃表面改为实色，去掉模糊 */
+@media (prefers-reduced-transparency: reduce) {
+    .skin-bar,
+    .login-entry,
+    .mode-tabs,
+    .back-link {
+        background: var(--bg-elevated) !important;
+        border-color: var(--separator) !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        box-shadow: none !important;
+    }
+    html.glass-hq-ready [data-lg-layer] {
+        display: none !important;
+    }
+}
+
+/* 提高对比度：加大次文字与分隔线的不透明度 */
+@media (prefers-contrast: more) {
+    [data-theme="netease-dark"] {
+        --label-2: #c6ccd6;
+        --placeholder: #b3bac6;
+        --separator: rgba(255, 255, 255, 0.30);
+    }
+    [data-theme="light-fresh"] {
+        --label-2: #4a515c;
+        --placeholder: #4a515c;
+        --separator: rgba(60, 60, 67, 0.38);
+    }
+    [data-theme="vinyl-retro"] {
+        --label-2: #d8cab2;
+        --placeholder: #c9b99e;
+        --separator: rgba(214, 178, 120, 0.42);
+    }
+    [data-theme="aurora-blue"] {
+        --label-2: #b8cbe4;
+        --placeholder: #a9c0dd;
+        --separator: rgba(125, 211, 252, 0.34);
+    }
+}

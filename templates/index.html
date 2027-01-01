@@ -4,63 +4,66 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>网易云音乐工具箱</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
     <link href="{{ url_for('static', filename='bootstrap.min.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='APlayer.min.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/glass-hq/styles.css') }}">
     <script src="{{ url_for('static', filename='js/theme-init.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
 </head>
 <body>
     <div class="container mt-4">
         <header class="topbar mb-4">
-            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 topbar-row">
+            <div class="topbar-row">
                 <div class="brand">
-                    <span class="brand-logo">♪</span>
+                    <span class="brand-logo" aria-hidden="true">♪</span>
                     <div>
                         <h1 class="brand-title mb-0">网易云音乐工具箱</h1>
                         <div class="brand-sub">歌曲解析 · 歌单批量下载 · 多主题皮肤</div>
                     </div>
                 </div>
-                <div class="d-flex align-items-center justify-content-end flex-wrap gap-2 topbar-actions">
+                <div class="topbar-actions">
                     <a class="login-entry" id="login-entry" href="/login" title="网易云账号登录">
-                        <span class="login-dot" id="login-dot"></span>
+                        <span class="login-dot" id="login-dot" aria-hidden="true"></span>
                         <span id="login-entry-text">登录</span>
                     </a>
                     {% if web_login_enabled %}
                     <a class="login-entry" href="/web-logout" title="退出网页访问验证">退出访问</a>
                     {% endif %}
                     <div class="skin-bar" id="skin-bar" role="group" aria-label="主题皮肤">
-                        <span class="skin-label">皮肤</span>
-                        <button type="button" class="skin-btn is-active" data-theme="netease-dark" title="深色网易红（默认）">
-                            <i class="skin-swatch swatch-dark"></i>深色网易红
+                        <button type="button" class="skin-btn is-active" data-theme="netease-dark" aria-pressed="true" title="深色网易红（默认）">
+                            <i class="skin-swatch swatch-dark" aria-hidden="true"></i><span class="skin-name">深色网易红</span>
                         </button>
-                        <button type="button" class="skin-btn" data-theme="light-fresh" title="浅色清爽">
-                            <i class="skin-swatch swatch-light"></i>浅色清爽
+                        <button type="button" class="skin-btn" data-theme="light-fresh" aria-pressed="false" title="浅色清爽">
+                            <i class="skin-swatch swatch-light" aria-hidden="true"></i><span class="skin-name">浅色清爽</span>
                         </button>
-                        <button type="button" class="skin-btn" data-theme="vinyl-retro" title="黑胶复古">
-                            <i class="skin-swatch swatch-vinyl"></i>黑胶复古
+                        <button type="button" class="skin-btn" data-theme="vinyl-retro" aria-pressed="false" title="黑胶复古">
+                            <i class="skin-swatch swatch-vinyl" aria-hidden="true"></i><span class="skin-name">黑胶复古</span>
                         </button>
-                        <button type="button" class="skin-btn" data-theme="aurora-blue" title="极光蓝">
-                            <i class="skin-swatch swatch-aurora"></i>极光蓝
+                        <button type="button" class="skin-btn" data-theme="aurora-blue" aria-pressed="false" title="极光蓝">
+                            <i class="skin-swatch swatch-aurora" aria-hidden="true"></i><span class="skin-name">极光蓝</span>
                         </button>
                     </div>
                 </div>
             </div>
             <nav class="mode-tabs" id="mode-tabs" role="tablist" aria-label="功能导航">
-                <button type="button" class="mode-tab is-active" data-mode="search">歌曲搜索</button>
-                <button type="button" class="mode-tab" data-mode="parse">单曲解析</button>
-                <button type="button" class="mode-tab" data-mode="playlist">歌单解析</button>
-                <button type="button" class="mode-tab" data-mode="album">专辑解析</button>
-                <button type="button" class="mode-tab" data-mode="download">音乐下载</button>
-                <button type="button" class="mode-tab" data-mode="mylists">我的歌单</button>
+                <button type="button" class="mode-tab is-active" data-mode="search" role="tab" aria-selected="true" aria-controls="search-area" id="tab-search">歌曲搜索</button>
+                <button type="button" class="mode-tab" data-mode="parse" role="tab" aria-selected="false" aria-controls="parse-area" id="tab-parse">单曲解析</button>
+                <button type="button" class="mode-tab" data-mode="playlist" role="tab" aria-selected="false" aria-controls="playlist-area" id="tab-playlist">歌单解析</button>
+                <button type="button" class="mode-tab" data-mode="album" role="tab" aria-selected="false" aria-controls="album-area" id="tab-album">专辑解析</button>
+                <button type="button" class="mode-tab" data-mode="download" role="tab" aria-selected="false" aria-controls="download-area" id="tab-download">音乐下载</button>
+                <button type="button" class="mode-tab" data-mode="mylists" role="tab" aria-selected="false" aria-controls="mylists-area" id="tab-mylists">我的歌单</button>
             </nav>
         </header>
-        <div class="card shadow-sm">
+        <div class="card">
             <div class="card-body">
-                <div class="d-flex align-items-center justify-content-between flex-wrap mb-3" id="cache-tip-row">
-                    <div class="text-muted small" id="cache-tip">已启用缓存：头像与封面图片（上限 1GB）、搜索与解析结果；默认 SQLite，配置 MySQL 后自动切换；切换页签会保留上次结果。</div>
-                    <label class="small mb-0" for="force-refresh" title="勾选后本次搜索/解析/下载会忽略缓存，直接向平台获取最新数据">
-                        <input type="checkbox" id="force-refresh"> 强制刷新（忽略缓存）
+                <div id="cache-tip-row">
+                    <div id="cache-tip">已启用缓存，勾选“强制刷新”可忽略缓存获取最新数据。</div>
+                    <label class="switch-label" for="force-refresh" title="本次搜索、解析和下载会忽略缓存，直接向平台获取最新数据">
+                        <input type="checkbox" id="force-refresh" class="switch-input" role="switch">
+                        <span class="switch-track" aria-hidden="true"></span>
+                        <span class="switch-text">强制刷新</span>
                     </label>
                 </div>
                 <form id="main-form">
@@ -72,23 +75,27 @@
                         <option value="download">音乐下载</option>
                         <option value="mylists">我的歌单</option>
                     </select>
-                    <div id="search-area">
-                        <div class="mb-3">
-                            <label for="search_keywords" class="form-label">搜索关键词</label>
-                            <input type="text" id="search_keywords" class="form-control" placeholder="输入关键词进行搜索">
+                    <div id="search-area" role="tabpanel" aria-labelledby="tab-search">
+                        <div class="mb-3 field-float">
+                            <input type="text" id="search_keywords" class="form-control" placeholder=" " enterkeyhint="search">
+                            <label for="search_keywords" class="field-label">搜索关键词</label>
                         </div>
-                        <div class="mb-3">
-                            <label for="search_limit" class="form-label">返回数量</label>
-                            <input type="number" id="search_limit" class="form-control" value="10" min="1" max="50">
+                        <div class="mb-3 field-float">
+                            <input type="number" id="search_limit" class="form-control" value="10" min="1" max="50" inputmode="numeric" placeholder=" ">
+                            <label for="search_limit" class="field-label">返回数量</label>
                         </div>
                         <div class="text-center">
-                            <button type="button" id="search-btn" class="btn btn-success w-50">搜索</button>
+                            <button type="button" id="search-btn" class="btn btn-success w-50 btn-cta">
+                                <span class="btn-label">搜索</span>
+                                <svg class="btn-arrow" viewBox="0 0 13 10" aria-hidden="true" focusable="false"><path d="M1,5 L11,5"/><polyline points="8 1 12 5 8 9"/></svg>
+                            </button>
                         </div>
+                        <div class="form-status" id="search-status" role="status" aria-live="polite"></div>
                     </div>
-                    <div id="parse-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="song_ids" class="form-label">歌曲ID或URL</label>
-                            <input type="text" id="song_ids" class="form-control" placeholder="输入歌曲ID或URL">
+                    <div id="parse-area" role="tabpanel" aria-labelledby="tab-parse" style="display:none;">
+                        <div class="mb-3 field-float">
+                            <input type="text" id="song_ids" class="form-control" placeholder=" ">
+                            <label for="song_ids" class="field-label">歌曲 ID 或链接</label>
                         </div>
                         <div class="mb-3">
                             <label for="level" class="form-label">音质选择</label>
@@ -96,7 +103,7 @@
                                 <option value="standard">标准音质</option>
                                 <option value="exhigh">极高音质</option>
                                 <option value="lossless">无损音质</option>
-                                <option value="hires">Hires音质</option>
+                                <option value="hires">Hires 音质</option>
                                 <option value="sky">沉浸环绕声</option>
                                 <option value="jyeffect">高清环绕声</option>
                                 <option value="jymaster">超清母带</option>
@@ -105,31 +112,43 @@
                             </select>
                         </div>
                         <div class="text-center">
-                            <button type="button" id="parse-btn" class="btn btn-primary w-50">解析</button>
+                            <button type="button" id="parse-btn" class="btn btn-primary w-50 btn-cta">
+                                <span class="btn-label">解析</span>
+                                <svg class="btn-arrow" viewBox="0 0 13 10" aria-hidden="true" focusable="false"><path d="M1,5 L11,5"/><polyline points="8 1 12 5 8 9"/></svg>
+                            </button>
                         </div>
+                        <div class="form-status" id="parse-status" role="status" aria-live="polite"></div>
                     </div>
-                    <div id="playlist-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="playlist_id" class="form-label">歌单ID或链接</label>
-                            <input type="text" id="playlist_id" class="form-control" placeholder="输入歌单ID或网易云歌单链接">
+                    <div id="playlist-area" role="tabpanel" aria-labelledby="tab-playlist" style="display:none;">
+                        <div class="mb-3 field-float">
+                            <input type="text" id="playlist_id" class="form-control" placeholder=" ">
+                            <label for="playlist_id" class="field-label">歌单 ID 或链接</label>
                         </div>
                         <div class="text-center">
-                            <button type="button" id="playlist-btn" class="btn btn-warning w-50">解析歌单</button>
+                            <button type="button" id="playlist-btn" class="btn btn-primary w-50 btn-cta">
+                                <span class="btn-label">解析歌单</span>
+                                <svg class="btn-arrow" viewBox="0 0 13 10" aria-hidden="true" focusable="false"><path d="M1,5 L11,5"/><polyline points="8 1 12 5 8 9"/></svg>
+                            </button>
                         </div>
+                        <div class="form-status" id="playlist-status" role="status" aria-live="polite"></div>
                     </div>
-                    <div id="album-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="album_id" class="form-label">专辑ID或链接</label>
-                            <input type="text" id="album_id" class="form-control" placeholder="输入专辑ID或网易云专辑链接">
+                    <div id="album-area" role="tabpanel" aria-labelledby="tab-album" style="display:none;">
+                        <div class="mb-3 field-float">
+                            <input type="text" id="album_id" class="form-control" placeholder=" ">
+                            <label for="album_id" class="field-label">专辑 ID 或链接</label>
                         </div>
                         <div class="text-center">
-                            <button type="button" id="album-btn" class="btn btn-info w-50">解析专辑</button>
+                            <button type="button" id="album-btn" class="btn btn-primary w-50 btn-cta">
+                                <span class="btn-label">解析专辑</span>
+                                <svg class="btn-arrow" viewBox="0 0 13 10" aria-hidden="true" focusable="false"><path d="M1,5 L11,5"/><polyline points="8 1 12 5 8 9"/></svg>
+                            </button>
                         </div>
+                        <div class="form-status" id="album-status" role="status" aria-live="polite"></div>
                     </div>
-                    <div id="download-area" style="display:none;">
-                        <div class="mb-3">
-                            <label for="download_id" class="form-label">音乐ID或URL</label>
-                            <input type="text" id="download_id" class="form-control" placeholder="输入音乐ID或网易云音乐链接">
+                    <div id="download-area" role="tabpanel" aria-labelledby="tab-download" style="display:none;">
+                        <div class="mb-3 field-float">
+                            <input type="text" id="download_id" class="form-control" placeholder=" ">
+                            <label for="download_id" class="field-label">音乐 ID 或链接</label>
                         </div>
                         <div class="mb-3">
                             <label for="download_quality" class="form-label">下载音质</label>
@@ -137,7 +156,7 @@
                                 <option value="standard">标准音质</option>
                                 <option value="exhigh">极高音质</option>
                                 <option value="lossless" selected>无损音质</option>
-                                <option value="hires">Hires音质</option>
+                                <option value="hires">Hires 音质</option>
                                 <option value="sky">沉浸环绕声</option>
                                 <option value="jyeffect">高清环绕声</option>
                                 <option value="jymaster">超清母带</option>
@@ -146,22 +165,26 @@
                             </select>
                         </div>
                         <div class="text-center">
-                            <button type="button" id="download-btn" class="btn btn-success w-50">下载音乐</button>
+                            <button type="button" id="download-btn" class="btn btn-success w-50 btn-cta">
+                                <span class="btn-label">下载音乐</span>
+                                <svg class="btn-arrow" viewBox="0 0 13 10" aria-hidden="true" focusable="false"><path d="M1,5 L11,5"/><polyline points="8 1 12 5 8 9"/></svg>
+                            </button>
                         </div>
+                        <div class="form-status" id="download-status" role="status" aria-live="polite"></div>
                         <div id="download-progress" class="mt-3 d-none">
-                            <div class="progress">
-                                <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 100%"></div>
+                            <div class="progress" role="progressbar" aria-label="下载进度" aria-valuetext="正在下载并写入元信息">
+                                <div class="progress-bar" style="width: 100%"></div>
                             </div>
                             <div class="text-center mt-2">
-                                <small class="text-muted">正在下载并写入元信息...</small>
+                                <small class="text-muted">正在下载并写入元信息…</small>
                             </div>
                         </div>
                     </div>
-                    <div id="mylists-area" style="display:none;">
+                    <div id="mylists-area" role="tabpanel" aria-labelledby="tab-mylists" style="display:none;">
                         <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-                            <div class="d-flex align-items-center" style="gap:10px; min-width:0;">
+                            <div class="d-flex align-items-center" style="gap:12px; min-width:0;">
                                 <div class="mylists-avatar-box" id="mylists-avatar-box" aria-hidden="true">
-                                    <img id="mylists-avatar" class="mylists-avatar d-none" alt="我的头像" referrerpolicy="no-referrer">
+                                    <img id="mylists-avatar" class="mylists-avatar d-none" alt="" referrerpolicy="no-referrer">
                                     <span id="mylists-avatar-fallback" class="mylists-avatar-fallback d-none">♪</span>
                                 </div>
                                 <div style="min-width:0;">
@@ -169,79 +192,86 @@
                                     <div class="text-muted small" id="mylists-account-info">登录后可同步网易云音乐账号中的歌单</div>
                                 </div>
                             </div>
-                            <button type="button" id="mylists-refresh-btn" class="btn btn-sm btn-outline-primary" style="margin-top:0;">刷新同步</button>
+                            <button type="button" id="mylists-refresh-btn" class="btn btn-sm btn-tinted">刷新同步</button>
                         </div>
-                        <div id="mylists-status" class="text-muted small mb-2"></div>
+                        <div id="mylists-status" class="text-muted small mb-2" role="status" aria-live="polite"></div>
                         <div id="mylists-content"></div>
                     </div>
                 </form>
             </div>
         </div>
+        <!-- 首次进入时的空状态引导 -->
+        <div id="empty-state" class="empty-state">
+            <div class="empty-title">输入关键词或链接开始使用</div>
+            <div class="empty-desc">支持歌曲搜索、单曲 / 歌单 / 专辑解析与打包下载；登录网易云账号后可在“我的歌单”只读同步歌单。</div>
+        </div>
         <!-- 搜索结果列表 -->
         <div id="search-result" class="mt-4 d-none">
-            <h5>搜索结果：</h5>
+            <h5 class="result-title">搜索结果</h5>
             <ul class="list-group" id="search-list"></ul>
         </div>
-        <!-- 结果展示区域 -->
-        <div id="song-info" class="alert alert-info d-none mt-4 p-0 border-0" style="box-shadow:0 2px 8px rgba(0,0,0,0.07);">
-            <div class="row g-0 align-items-stretch">
-                <div class="col-md-8 p-3 d-flex flex-column justify-content-between">
-                    <h4 class="mb-2" id="song_name" style="font-weight:700;"></h4>
-                    <div class="mb-2"><span class="badge bg-primary me-2">歌手</span><span id="artist_names"></span></div>
-                    <div class="mb-2"><span class="badge bg-secondary me-2">专辑</span><span id="song_alname"></span></div>
-                    <div class="mb-2"><span class="badge bg-success me-2">音质</span><span id="song_level"></span></div>
-                    <div class="mb-2"><span class="badge bg-warning text-dark me-2">大小</span><span id="song_size"></span></div>
-                    <div class="mb-2">
-                        <button id="show-big-pic" type="button" class="btn btn-outline-info btn-sm me-2" style="vertical-align:middle;">显示大图</button>
-                    </div>
-                    <div class="mb-2"><span class="badge bg-info text-dark me-2">链接</span><a id="song_url" href="" target="_blank">点击下载</a></div>
-                    <div class="mb-2"><span class="badge bg-dark me-2">歌词</span></div>
+        <!-- 单曲解析结果 -->
+        <div id="song-info" class="card info-card d-none mt-4">
+            <div class="card-body p-0">
+                <div class="info-head">
+                    <h5 class="song-name mb-0" id="song_name"></h5>
+                </div>
+                <dl class="info-list">
+                    <div class="info-row"><dt>歌手</dt><dd id="artist_names"></dd></div>
+                    <div class="info-row"><dt>专辑</dt><dd id="song_alname"></dd></div>
+                    <div class="info-row"><dt>音质</dt><dd id="song_level"></dd></div>
+                    <div class="info-row"><dt>大小</dt><dd id="song_size"></dd></div>
+                </dl>
+                <div class="info-actions">
+                    <button id="show-big-pic" type="button" class="btn btn-sm btn-plain">显示大图</button>
+                    <a id="song_url" class="btn btn-sm btn-tinted" href="" target="_blank" rel="noopener">下载音乐</a>
+                </div>
+                <div class="info-lyric">
+                    <div class="info-section-label">歌词</div>
                     <div class="lyric-box" id="lyric"></div>
                 </div>
-            </div>
-            <div class="row g-0">
-                <div class="col-12 p-3 pt-0">
+                <div class="info-player">
                     <div id="aplayer"></div>
                 </div>
             </div>
         </div>
         <!-- 歌单解析结果 -->
         <div id="playlist-result" class="mt-4 d-none">
-            <div class="card">
+            <div class="card media-card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3 flex-wrap gap-2">
-                        <img id="playlist-cover" src="" alt="cover" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:15px;">
-                        <div>
-                            <h5 id="playlist-name" class="mb-1"></h5>
-                            <div class="text-muted" id="playlist-creator"></div>
+                    <div class="media-head">
+                        <img id="playlist-cover" class="media-cover" src="" alt="歌单封面">
+                        <div class="media-text" style="min-width:0;">
+                            <h5 id="playlist-name" class="media-title"></h5>
+                            <div class="media-sub" id="playlist-creator"></div>
                         </div>
-                        <div class="ms-auto d-flex align-items-center gap-2">
-                            <select id="batch-quality" class="form-select form-select-sm" style="width:auto;">
+                        <div class="media-actions">
+                            <select id="batch-quality" class="form-select" aria-label="批量下载音质">
                                 <option value="standard">标准音质</option>
                                 <option value="exhigh">极高音质</option>
                                 <option value="lossless" selected>无损音质</option>
-                                <option value="hires">Hires音质</option>
+                                <option value="hires">Hires 音质</option>
                                 <option value="sky">沉浸环绕声</option>
                                 <option value="jyeffect">高清环绕声</option>
                                 <option value="jymaster">超清母带</option>
                                 <option value="dolby">杜比全景声</option>
                                 <option value="vivid">臻音全景声</option>
                             </select>
-                            <button type="button" id="batch-download-btn" class="btn btn-sm btn-success" style="margin-top:0;">一键下载歌单</button>
+                            <button type="button" id="batch-download-btn" class="btn btn-sm btn-success">一键下载歌单</button>
                         </div>
                     </div>
-                    <div id="playlist-desc" class="mb-2 text-secondary small"></div>
-                    <div>共 <span id="playlist-count"></span> 首歌</div>
+                    <div id="playlist-desc" class="media-desc"></div>
+                    <div class="media-count">共 <span id="playlist-count"></span> 首歌</div>
                 </div>
             </div>
             <div id="batch-progress-box" class="card mt-3 d-none">
                 <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <strong id="batch-status-text">准备中...</strong>
-                        <button type="button" id="batch-cancel-btn" class="btn btn-sm btn-outline-danger d-none" style="margin-top:0;">取消下载</button>
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                        <strong id="batch-status-text" role="status" aria-live="polite">准备中…</strong>
+                        <button type="button" id="batch-cancel-btn" class="btn btn-sm btn-outline-danger d-none">取消下载</button>
                     </div>
-                    <div class="progress mb-2" style="height:18px;">
-                        <div id="batch-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width:0%"></div>
+                    <div class="progress mb-2" style="height:8px;" role="progressbar" aria-label="歌单下载进度">
+                        <div id="batch-progress-bar" class="progress-bar" style="width:0%"></div>
                     </div>
                     <div class="small text-muted" id="batch-detail-text"></div>
                     <div id="batch-errors" class="small text-danger mt-2" style="max-height:120px;overflow-y:auto;"></div>
@@ -255,7 +285,7 @@
                     <span class="pager-page-num" id="playlist-page-num"></span>
                     <button type="button" class="btn btn-sm btn-outline-secondary" id="playlist-next-btn">下一页</button>
                     <label class="pager-size-label">每页
-                        <select id="playlist-page-size">
+                        <select id="playlist-page-size" aria-label="每页显示条数">
                             <option value="20" selected>20 条</option>
                             <option value="50">50 条</option>
                             <option value="100">100 条</option>
@@ -265,24 +295,24 @@
                         </select>
                     </label>
                     <span id="playlist-custom-size-wrap" class="d-none">
-                        <input type="number" id="playlist-custom-size" min="1" max="2000" step="1" value="30" title="自定义每页条数（1-2000）">
+                        <input type="number" id="playlist-custom-size" min="1" max="2000" step="1" value="30" title="自定义每页条数（1-2000）" aria-label="自定义每页条数">
                     </span>
                 </div>
             </div>
         </div>
         <!-- 专辑解析结果 -->
         <div id="album-result" class="mt-4 d-none">
-            <div class="card">
+            <div class="card media-card">
                 <div class="card-body">
-                    <div class="d-flex align-items-center mb-3">
-                        <img id="album-cover" src="" alt="cover" style="width:60px;height:60px;object-fit:cover;border-radius:8px;margin-right:15px;">
-                        <div>
-                            <h5 id="album-name" class="mb-1"></h5>
-                            <div class="text-muted" id="album-artist"></div>
+                    <div class="media-head">
+                        <img id="album-cover" class="media-cover" src="" alt="专辑封面">
+                        <div class="media-text" style="min-width:0;">
+                            <h5 id="album-name" class="media-title"></h5>
+                            <div class="media-sub" id="album-artist"></div>
                         </div>
                     </div>
-                    <div id="album-desc" class="mb-2 text-secondary small"></div>
-                    <div>共 <span id="album-count"></span> 首歌</div>
+                    <div id="album-desc" class="media-desc"></div>
+                    <div class="media-count">共 <span id="album-count"></span> 首歌</div>
                 </div>
             </div>
             <ul class="list-group mt-3" id="album-tracks"></ul>
@@ -294,17 +324,17 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="bigPicModalLabel">大图预览</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭大图预览"></button>
                 </div>
                 <div class="modal-body text-center">
-                    <img id="big-pic-img" src="" alt="大图" style="max-width:100%;max-height:60vh;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,0.12);">
+                    <img id="big-pic-img" src="" alt="歌曲封面大图" style="max-width:100%;max-height:60vh;">
                 </div>
             </div>
         </div>
     </div>
-    <footer class="footer mt-5 py-3 bg-light border-top">
-        <div class="container text-center text-muted small">
-            <span>网易云音乐工具箱 &copy; 2025 | Powered by Suxiaoqingx &amp; Bootstrap | <a href="https://github.com/Suxiaoqinx/Netease_url" target="_blank">GitHub</a> | v{{ app_version }}</span>
+    <footer class="footer mt-5 py-3">
+        <div class="container text-center">
+            <span>网易云音乐工具箱 &copy; 2025 | Powered by Suxiaoqingx &amp; Bootstrap | <a href="https://github.com/Suxiaoqinx/Netease_url" target="_blank" rel="noopener">GitHub</a> | v{{ app_version }}</span>
         </div>
     </footer>
     <script src="{{ url_for('static', filename='jquery.min.js') }}"></script>
@@ -313,4 +343,3 @@
     <script src="{{ url_for('static', filename='js/index.js') }}"></script>
 </body>
 </html>
-

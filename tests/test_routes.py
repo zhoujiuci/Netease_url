@@ -38,6 +38,8 @@ def test_templates_use_external_css_and_js(client):
     assert '/static/bootstrap.min.css' in index_html
     assert '/static/APlayer.min.css' in index_html
     assert '/static/vendor/glass-hq/styles.css' in index_html
+    assert '/static/css/tokens.css' in index_html
+    assert '/static/favicon.svg' in index_html
     assert '/static/jquery.min.js' in index_html
     assert '/static/APlayer.min.js' in index_html
     assert '/static/bootstrap.bundle.min.js' in index_html
@@ -54,12 +56,16 @@ def test_templates_use_external_css_and_js(client):
     assert '/static/js/theme-init.js' in login_html
     assert '/static/bootstrap.min.css' in login_html
     assert '/static/vendor/glass-hq/styles.css' in login_html
+    assert '/static/css/tokens.css' in login_html
+    assert '/static/favicon.svg' in login_html
     assert '../static/' not in login_html
     assert '<style' not in login_html
     assert '<script>' not in login_html
     assert f'v{services.APP_VERSION}' in login_html
 
     for asset in (
+        '/static/css/tokens.css',
+        '/static/favicon.svg',
         '/static/css/index.css',
         '/static/css/login.css',
         '/static/js/theme-init.js',
@@ -101,6 +107,10 @@ def test_web_access_login_flow(app, monkeypatch):
 
     assert client.get('/api/info').status_code == 401
     assert client.post('/web-login', data={'password': 'wrong'}).status_code == 401
+    web_login_page = client.get('/web-login')
+    assert web_login_page.status_code == 200
+    assert '/static/css/tokens.css' in web_login_page.get_data(as_text=True)
+    assert '/static/favicon.svg' in web_login_page.get_data(as_text=True)
 
     login_resp = client.post('/web-login', data={'password': 'secret', 'next': '/'})
     assert login_resp.status_code == 302
