@@ -7,7 +7,9 @@
                 document.documentElement.setAttribute('data-theme', theme);
                 var btns = skinBar.querySelectorAll('.skin-btn');
                 for (var i = 0; i < btns.length; i++) {
-                    btns[i].classList.toggle('is-active', btns[i].getAttribute('data-theme') === theme);
+                    var on = btns[i].getAttribute('data-theme') === theme;
+                    btns[i].classList.toggle('is-active', on);
+                    btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
                 }
                 try { localStorage.setItem('netease_theme', theme); } catch (e) {}
             }
@@ -99,6 +101,15 @@
                 var card = e.target.closest('.account-card');
                 if (card) setTargetSlot(card.getAttribute('data-slot'));
             });
+            $('netease-account-cards').addEventListener('keydown', function (e) {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                if (e.target.closest('button')) return;
+                var card = e.target.closest('.account-card');
+                if (card) {
+                    e.preventDefault();
+                    setTargetSlot(card.getAttribute('data-slot'));
+                }
+            });
             function handleNeteaseClear(slot) {
                 var label = slotLabel(slot);
                 if (!confirm('确定要清除' + label + '的登录 Cookie 吗？')) return;
@@ -109,16 +120,37 @@
                         setMsg(phoneMsg, '', '');
                         loadStatus(false);
                     } else {
-                        alert((res.data && res.data.message) ? res.data.message : '清除登录失败');
+                        var tip = $('account-tip');
+                        tip.textContent = (res.data && res.data.message) ? res.data.message : '清除登录失败';
+                        tip.classList.add('is-warn');
                     }
                 }).catch(function () {
-                    alert('网络异常，请确认服务已启动');
+                    var tip = $('account-tip');
+                    tip.textContent = '网络异常，请确认服务已启动';
+                    tip.classList.add('is-warn');
                 });
             }
 
             function setMsg(el, text, type) {
                 el.textContent = text || '';
                 el.className = 'panel-msg' + (type ? ' is-' + type : '');
+            }
+            // 按钮忙碌态：追加同心双环 spinner 与进行中文案，结束后还原原始 HTML
+            function setBtnBusy(btn, busy, busyText) {
+                if (!btn) return;
+                if (busy) {
+                    if (!btn.dataset.idleHtml) btn.dataset.idleHtml = btn.innerHTML;
+                    btn.disabled = true;
+                    btn.setAttribute('aria-busy', 'true');
+                    btn.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span><span>' + escHtml(busyText || '处理中…') + '</span>';
+                } else {
+                    btn.disabled = false;
+                    btn.removeAttribute('aria-busy');
+                    if (btn.dataset.idleHtml) {
+                        btn.innerHTML = btn.dataset.idleHtml;
+                        delete btn.dataset.idleHtml;
+                    }
+                }
             }
             function setQrStatus(text, cls) {
                 qrStatus.textContent = text;
@@ -169,7 +201,7 @@
                     var metaHtml = '<span class="meta-file" title="' + escHtml(a.cookie_file || slotFile(slot)) + '">' + escHtml(a.cookie_file || slotFile(slot)) + '</span>';
                     if (a.updated_at) metaHtml += '<span class="meta-time">更新：' + escHtml(a.updated_at) + '</span>';
                     var effHtml = (a.effective && data && data.logged_in) ? '<span class="effective-tag">生效中</span>' : '';
-                    cardsHtml += '<div class="account-card' + (slot === currentSlot ? ' is-target' : '') + '" data-slot="' + slot + '" title="点击设为本次登录保存的账号">' +
+                    cardsHtml += '<div class="account-card' + (slot === currentSlot ? ' is-target' : '') + '" role="button" tabindex="0" aria-pressed="' + (slot === currentSlot ? 'true' : 'false') + '" data-slot="' + slot + '" title="点击设为本次登录保存的账号">' +
                         '<div class="account-head"><span class="account-name"><span class="' + dotClass + '"></span>' + slotLabel(slot) + effHtml + '</span>' +
                         '<span class="' + badgeClass + '">' + escHtml(badgeText) + '</span></div>' +
                         '<div class="account-nick">' + escHtml(nickText) + '</div>' + expireHtml +
@@ -190,7 +222,7 @@
                 for (var t = 0; t < visible.length; t++) {
                     var vs = visible[t];
                     var va = accounts[vs] || {};
-                    targetHtml += '<button type="button" class="target-btn' + (vs === currentSlot ? ' is-active' : '') + '" data-slot="' + vs + '">' +
+                    targetHtml += '<button type="button" class="target-btn' + (vs === currentSlot ? ' is-active' : '') + '" aria-pressed="' + (vs === currentSlot ? 'true' : 'false') + '" data-slot="' + vs + '">' +
                         slotLabel(vs) + ((va.has_cookie || vs === 'main') ? '' : '（新）') + '</button>';
                 }
                 $('login-target').innerHTML = targetHtml;
@@ -259,7 +291,9 @@
             var panels = document.querySelectorAll('.method-panel');
             function switchPanel(name) {
                 for (var i = 0; i < tabs.length; i++) {
-                    tabs[i].classList.toggle('is-active', tabs[i].getAttribute('data-panel') === name);
+                    var on = tabs[i].getAttribute('data-panel') === name;
+                    tabs[i].classList.toggle('is-active', on);
+                    tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
                 }
                 for (var j = 0; j < panels.length; j++) {
                     panels[j].classList.toggle('d-none', panels[j].id !== 'panel-' + name);
@@ -307,8 +341,7 @@
                     input.focus();
                     return;
                 }
-                cookieBtn.disabled = true;
-                cookieBtn.textContent = '验证并导入中...';
+                setBtnBusy(cookieBtn, true, '验证并导入中...');
                 setMsg(msg, '', '');
                 postJson('/api/login/cookie', {
                     cookie: raw,
@@ -326,8 +359,7 @@
                 }).catch(function () {
                     setMsg(msg, '网络异常，请确认服务已启动', 'error');
                 }).finally(function () {
-                    cookieBtn.disabled = false;
-                    cookieBtn.textContent = '验证并导入';
+                    setBtnBusy(cookieBtn, false);
                 });
             });
 
@@ -453,6 +485,7 @@
 
             function startSmsCooldown(seconds) {
                 if (smsTimer) clearInterval(smsTimer);
+                setBtnBusy(sendCodeBtn, false);
                 var left = seconds;
                 sendCodeBtn.disabled = true;
                 sendCodeBtn.textContent = left + 's 后重试';
@@ -477,8 +510,7 @@
                     phoneInput.focus();
                     return;
                 }
-                sendCodeBtn.disabled = true;
-                sendCodeBtn.textContent = '发送中...';
+                setBtnBusy(sendCodeBtn, true, '发送中...');
                 setMsg(phoneMsg, '', '');
                 postJson('/api/login/captcha/sent', {
                     phone: phone,
@@ -489,14 +521,12 @@
                         setMsg(phoneMsg, '验证码已发送，请查看手机短信', 'success');
                         startSmsCooldown(cooldown);
                     } else {
-                        sendCodeBtn.disabled = false;
-                        sendCodeBtn.textContent = '发送验证码';
+                        setBtnBusy(sendCodeBtn, false);
                         var message = (res.data && res.data.message) ? res.data.message : '发送验证码失败';
                         setMsg(phoneMsg, message, 'error');
                     }
                 }).catch(function () {
-                    sendCodeBtn.disabled = false;
-                    sendCodeBtn.textContent = '发送验证码';
+                    setBtnBusy(sendCodeBtn, false);
                     setMsg(phoneMsg, '网络异常，请确认服务已启动', 'error');
                 });
             });
@@ -515,8 +545,7 @@
                     captchaInput.focus();
                     return;
                 }
-                phoneLoginBtn.disabled = true;
-                phoneLoginBtn.textContent = '登录中...';
+                setBtnBusy(phoneLoginBtn, true, '登录中...');
                 setMsg(phoneMsg, '', '');
                 postJson('/api/login/cellphone', {
                     phone: phone,
@@ -537,8 +566,7 @@
                 }).catch(function () {
                     setMsg(phoneMsg, '网络异常，请确认服务已启动', 'error');
                 }).finally(function () {
-                    phoneLoginBtn.disabled = false;
-                    phoneLoginBtn.textContent = '验证码登录';
+                    setBtnBusy(phoneLoginBtn, false);
                 });
             });
 
@@ -549,6 +577,8 @@
         // 渐进增强：支持 WebGL2 的现代浏览器用 Glass-HQ 渲染真实折射液态玻璃，否则继续使用 CSS 毛玻璃
         (function () {
             if (!('OffscreenCanvas' in window)) return;
+            // 减少动态或减少透明度时不启用折射玻璃，交给 CSS 实色兜底
+            if (window.matchMedia && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(prefers-reduced-transparency: reduce)').matches)) return;
             var testCanvas = document.createElement('canvas');
             if (!testCanvas.getContext || !testCanvas.getContext('webgl2')) return;
             if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('color', 'light-dark(#fff, #000)')) return;

@@ -69,3 +69,17 @@ Netease_url 修改版说明
 - templates/index.html 与 templates/login.html 中 Bootstrap、jQuery、APlayer、Glass-HQ 的 ../static/... 相对路径统一改为 url_for('static', filename=...)，避免后续增加二级路径页面时资源失效
 - 路由测试补充模板不再包含 ../static/ 相对路径的断言；当前版本递增为 2.1.4
 
+后续优化说明（v2.2.0）：
+- 新增 static/css/tokens.css 共享设计令牌，index.css / login.css / web_login.html 不再各自复制四套皮肤变量；三页统一 font-family、字号尺度（最小 12px）、圆角（卡片 22 / 控件 14 / 小控件 10 / 胶囊）与动效
+- 按 Apple HIG 调整层次：液态玻璃只保留在顶栏功能层（skin-bar / login-entry / mode-tabs / back-link），卡片、列表、歌词框、登录卡片去掉 backdrop-filter 改为实色；去掉渐变按钮、发光阴影和霓虹渐变背景；四套皮肤主按钮改实色强调色并重算对比度（全部文字对 ≥ 4.5:1）
+- 功能页签改为玻璃分段控件（去掉选中态红色下划线）；单曲解析结果由六色徽标改为「标签—值」信息行；列表行内「解析」为强调文字按钮、「下载」为浅色填充按钮；缓存说明精简为一行，「强制刷新」改为开关样式（仍复用 #force-refresh 复选框）；顶栏与内容列统一 920px
+- 无障碍与系统偏好：全站 :focus-visible 焦点环、触屏 44px 点击目标、tab/tabpanel 的 aria-selected/aria-controls、aria-pressed、键盘可操作列表项与账号卡；支持 prefers-reduced-motion / prefers-reduced-transparency（停用 Glass-HQ 并回退实色）/ prefers-contrast: more
+- theme-init.js 首次访问跟随 prefers-color-scheme（浅色→浅色清爽，深色→深色网易红）；index.js / login.js 将 alert() 改为行内状态提示（role=status、aria-live），请求期间按钮禁用并显示进行中文案，首次进入显示空状态引导
+- tests/test_routes.py 补充 tokens.css 链接与可访问性断言；README、docs/使用文档.md 同步；当前版本递增为 2.2.0
+
+后续优化说明（v2.2.1）：
+- 组件写法参考 uiverse-io/galaxy（MIT）并全部改写为项目令牌：Buttons/0x-Sarthak_hungry-penguin-30.html → 主按钮 .btn-cta 箭头 + 悬停扩散底块（极光蓝 --accent-sheen 降至 6% 保证白字 ≥ 4.5:1）；Inputs/Alien14k_honest-goat-49.html → .field-float 浮动标签输入框（6 个字段）；Toggle-switches/AbanoubMagdy1_pink-panda-32.html → 弹簧旋钮（--ease-spring，按压拉宽）；loaders/AHMED-MIT_curly-rabbit-4.html → 登录页 .spinner 同心双环与按钮 .btn-spinner
+- index.js / login.js 的按钮忙碌态改为保存并还原原始 HTML，忙碌时显示 spinner + 进行中文案，不再覆盖主按钮箭头；下载音乐按钮复用 setBusy
+- 新增 static/favicon.svg 并在主页、登录页、访问验证页用 url_for 引用，消除控制台 favicon.ico 404
+- THIRD_PARTY_NOTICES.md 增加 galaxy 组件改写来源与 MIT 声明；tests/test_routes.py 增加 favicon.svg 断言；README、docs/使用文档.md、docs/screenshots 同步；当前版本递增为 2.2.1
+

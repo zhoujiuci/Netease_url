@@ -13,6 +13,42 @@
             function forceRefreshPayload() {
                 return $('#force-refresh').is(':checked') ? { refresh: 1 } : {};
             }
+            // 行内反馈：type 为空 = 普通信息，'error' = 错误，'success' = 成功
+            function setStatus(id, text, type) {
+                const $el = $(id);
+                if (!$el.length) return;
+                $el.text(text || '');
+                $el.removeClass('is-error is-success');
+                if (type) $el.addClass('is-' + type);
+            }
+            // 按钮忙碌态：保存原始 HTML（含箭头图标），忙碌时显示 spinner + 文案，结束后完整还原
+            function setBusy(btn, busy, busyText) {
+                const $btn = $(btn);
+                if (!$btn.length) return;
+                if (busy) {
+                    if (!$btn.data('idle-html')) $btn.data('idle-html', $btn.html());
+                    const text = $('<div>').text(busyText || '处理中…').html();
+                    $btn.prop('disabled', true).attr('aria-busy', 'true')
+                        .html('<span class="btn-spinner" aria-hidden="true"></span><span class="btn-label">' + text + '</span>');
+                } else {
+                    const idle = $btn.data('idle-html');
+                    $btn.prop('disabled', false).removeAttr('aria-busy');
+                    if (idle) $btn.html(idle);
+                }
+            }
+            function prefersReducedMotion() {
+                return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            }
+            function scrollToSelector(selector) {
+                const $el = $(selector);
+                if (!$el.length) return;
+                const top = $el.offset().top;
+                if (prefersReducedMotion()) {
+                    window.scrollTo(0, top);
+                } else {
+                    $('html,body').animate({ scrollTop: top }, 300);
+                }
+            }
             function updateResultVisibility(mode) {
                 const map = {
                     search: '#search-result',
@@ -20,11 +56,15 @@
                     playlist: '#playlist-result',
                     album: '#album-result'
                 };
+                let anyVisible = false;
                 ['#search-result', '#song-info', '#playlist-result', '#album-result'].forEach(function(id) {
                     // 「我的歌单」里点击歌单时，歌单结果仍显示在下方
                     const shouldShow = map[mode] === id || (mode === 'mylists' && id === '#playlist-result');
                     $(id).toggleClass('mode-hidden', !shouldShow);
+                    if (shouldShow && !$(id).hasClass('d-none')) anyVisible = true;
                 });
+                // 没有任何结果时显示空状态引导
+                $('#empty-state').toggleClass('d-none', anyVisible);
             }
 
             // 主题皮肤切换
@@ -32,8 +72,8 @@
             function applyTheme(theme) {
                 if (THEMES.indexOf(theme) === -1) theme = 'netease-dark';
                 document.documentElement.setAttribute('data-theme', theme);
-                $('.skin-btn').removeClass('is-active')
-                    .filter('[data-theme="' + theme + '"]').addClass('is-active');
+                $('.skin-btn').removeClass('is-active').attr('aria-pressed', 'false')
+                    .filter('[data-theme="' + theme + '"]').addClass('is-active').attr('aria-pressed', 'true');
                 try { localStorage.setItem('netease_theme', theme); } catch (e) {}
                 if (window.__glassHqApi) {
                     window.requestAnimationFrame(function () {
@@ -45,6 +85,11 @@
             $('#skin-bar').on('click', '.skin-btn', function() {
                 applyTheme($(this).data('theme'));
             });
+            // 初始化：同步功能页签的 aria-selected 与空状态显示
+            $('.mode-tab').each(function() {
+                $(this).attr('aria-selected', $(this).hasClass('is-active') ? 'true' : 'false');
+            });
+            updateResultVisibility($('#mode-select').val() || 'search');
 
             // 登录状态入口
             function updateLoginEntry(loggedIn, activeLabel) {
@@ -222,6 +267,9 @@
                 const mode = $(this).val();
                 $('.mode-tab').removeClass('is-active')
                     .filter('[data-mode="' + mode + '"]').addClass('is-active');
+                $('.mode-tab').each(function() {
+                    $(this).attr('aria-selected', $(this).hasClass('is-active') ? 'true' : 'false');
+                });
                 $('#search-area').hide();
                 $('#parse-area').hide();
                 $('#playlist-area').hide();
@@ -247,12 +295,15 @@
             });
             // 搜索功能
             $('#search-btn').on('click', function() {
-                const keywords = $('#search_keywords').val();
+                const keywords = $('#search_keywords').val().trim();
                 const limit = $('#search_limit').val();
                 if (!keywords) {
-                    alert('请输入搜索关键词');
+                    setStatus('#search-status', '请输入搜索关键词', 'error');
+                    $('#search_keywords').trigger('focus');
                     return;
                 }
+                setStatus('#search-status', '正在搜索…');
+                setBusy('#search-btn', true, '搜索中…');
                 $.ajax({
                     url: '/Search',
                     method: 'POST',
@@ -261,32 +312,47 @@
                     success: function(data) {
                         if (data.status === 200) {
                             $('#search-list').empty();
-                            data.data.forEach(function(song) {
+                            const songs = Array.isArray(data.data) ? data.data : [];
+                            songs.forEach(function(song) {
                                 const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
                                     <div class="track-info">
-                                        <img src="${song.picUrl}" alt="cover" style="width:40px;height:40px;object-fit:cover;border-radius:4px;">
+                                        <img src="${song.picUrl}" alt="" style="width:40px;height:40px;object-fit:cover;border-radius:6px;">
                                         <div class="track-text">
                                             <strong class='song-title'>${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
                                         </div>
                                     </div>
                                     <div class="track-actions">
-                                        <button class="btn btn-sm btn-outline-primary select-song" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                        <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
+                                        <button type="button" class="btn btn-sm btn-outline-primary select-song" data-id="${song.id}" data-name="${song.name}">解析</button>
+                                        <button type="button" class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
                                     </div>
                                 </li>`;
                                 $('#search-list').append(item);
                             });
                             $('#search-result').removeClass('d-none');
+                            if (songs.length) {
+                                setStatus('#search-status', '找到 ' + songs.length + ' 首歌曲');
+                            } else {
+                                $('#search-list').html('<li class="list-group-item">没有找到相关歌曲，换个关键词试试</li>');
+                                setStatus('#search-status', '没有找到相关歌曲', 'error');
+                            }
                             updateResultVisibility($('#mode-select').val());
                         } else {
-                            $('#search-list').html('<li class="list-group-item">搜索失败：' + respMsg(data) + '</li>');
+                            $('#search-list').html('<li class="list-group-item">搜索失败：' + escHtml(respMsg(data)) + '</li>');
                             $('#search-result').removeClass('d-none');
+                            setStatus('#search-status', '搜索失败：' + respMsg(data), 'error');
+                            updateResultVisibility($('#mode-select').val());
                         }
                     },
                     error: function(xhr) {
                         const msg = (xhr.responseJSON && xhr.responseJSON.message) || '';
-                        $('#search-list').html('<li class="list-group-item">搜索失败，请重试' + (msg ? '：' + msg : '') + '</li>');
+                        const text = '搜索失败，请重试' + (msg ? '：' + msg : '');
+                        $('#search-list').html('<li class="list-group-item">' + escHtml(text) + '</li>');
                         $('#search-result').removeClass('d-none');
+                        setStatus('#search-status', text, 'error');
+                        updateResultVisibility($('#mode-select').val());
+                    },
+                    complete: function() {
+                        setBusy('#search-btn', false);
                     }
                 });
             });
@@ -296,50 +362,62 @@
                 const songId = $(this).data('id');
                 $('#song_ids').val(songId);
                 $('#mode-select').val('parse').trigger('change');
-                $('html,body').animate({scrollTop: $('#main-form').offset().top}, 300);
+                scrollToSelector('#main-form');
             });
 
             // 单曲解析
             $('#parse-btn').on('click', function() {
-                const songIds = $('#song_ids').val();
+                const songIds = $('#song_ids').val().trim();
                 const level = $('#level').val();
                 if (!songIds) {
-                    alert('请输入歌曲ID或URL');
+                    setStatus('#parse-status', '请输入歌曲 ID 或链接', 'error');
+                    $('#song_ids').trigger('focus');
                     return;
                 }
-                $.post('/Song_V1', Object.assign({ url: songIds, level: level, type: 'json' }, forceRefreshPayload()), function(data) {
-                    if (data.status === 200) {
-                        const d = data.data || {};
-                        $('#song_name').text(d.name || '');
-                        $('#artist_names').text(d.ar_name || '');
-                        $('#song_alname').text(d.al_name || '');
-                        $('#song_level').text(d.level || '');
-                        $('#song_size').text(d.size || '');
-                        let processedLyrics = d.lyric || '';
-                        if (d.tlyric) {
-                            processedLyrics = lrctran(d.lyric || '', d.tlyric);
+                setStatus('#parse-status', '正在解析…');
+                setBusy('#parse-btn', true, '解析中…');
+                $.post('/Song_V1', Object.assign({ url: songIds, level: level, type: 'json' }, forceRefreshPayload()), null, 'json')
+                    .done(function(data) {
+                        if (data.status === 200) {
+                            const d = data.data || {};
+                            $('#song_name').text(d.name || '');
+                            $('#artist_names').text(d.ar_name || '');
+                            $('#song_alname').text(d.al_name || '');
+                            $('#song_level').text(d.level || '');
+                            $('#song_size').text(d.size || '');
+                            let processedLyrics = d.lyric || '';
+                            if (d.tlyric) {
+                                processedLyrics = lrctran(d.lyric || '', d.tlyric);
+                            }
+                            $('#lyric').html((processedLyrics || '暂无歌词').replace(/\n/g, '<br>'));
+                            $('#song_url').attr('href', d.url).text('下载音乐');
+                            $('#song-info').removeClass('d-none');
+                            setStatus('#parse-status', '');
+                            updateResultVisibility($('#mode-select').val());
+                            $('#show-big-pic').data('pic', d.pic);
+                            new APlayer({
+                                container: document.getElementById('aplayer'),
+                                lrcType: 1,
+                                theme: (getComputedStyle(document.documentElement).getPropertyValue('--aplayer-theme').trim() || '#ff4257'),
+                                audio: [{
+                                    name: d.name,
+                                    artist: d.ar_name,
+                                    url: d.url,
+                                    cover: d.pic,
+                                    lrc: processedLyrics
+                                }]
+                            });
+                        } else {
+                            setStatus('#parse-status', '解析失败：' + respMsg(data), 'error');
                         }
-                        $('#lyric').html((processedLyrics || '暂无歌词').replace(/\n/g, '<br>'));
-                        $('#song_url').attr('href', d.url).text('点击下载');
-                        $('#song-info').removeClass('d-none');
-                        updateResultVisibility($('#mode-select').val());
-                        $('#show-big-pic').data('pic', d.pic);
-                        new APlayer({
-                            container: document.getElementById('aplayer'),
-                            lrcType: 1,
-                            theme: (getComputedStyle(document.documentElement).getPropertyValue('--aplayer-theme').trim() || '#ff4257'),
-                            audio: [{
-                                name: d.name,
-                                artist: d.ar_name,
-                                url: d.url,
-                                cover: d.pic,
-                                lrc: processedLyrics
-                            }]
-                        });
-                    } else {
-                        alert('解析失败：' + respMsg(data));
-                    }
-                }, 'json');
+                    })
+                    .fail(function(xhr) {
+                        const msg = (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.data && xhr.responseJSON.data.msg))) || '请求失败';
+                        setStatus('#parse-status', '解析失败：' + msg, 'error');
+                    })
+                    .always(function() {
+                        setBusy('#parse-btn', false);
+                    });
             });
 
             // 显示大图按钮事件
@@ -363,7 +441,7 @@
                     const cover = pl.coverImgUrl || '';
                     const count = pl.trackCount != null ? pl.trackCount : 0;
                     const creator = pl.creator ? (' · ' + escHtml(pl.creator)) : '';
-                    html += '<div class="list-group-item mylist-item" data-id="' + escHtml(pl.id) + '" data-name="' + escHtml(pl.name) + '">' +
+                    html += '<div class="list-group-item mylist-item" role="button" tabindex="0" data-id="' + escHtml(pl.id) + '" data-name="' + escHtml(pl.name) + '">' +
                         '<div class="mylist-main">' +
                         (cover ? '<img class="mylist-cover" src="' + escHtml(cover) + '" alt="cover" loading="lazy">' : '') +
                         '<div class="mylist-text"><div class="mylist-name">' + escHtml(pl.name) + '</div>' +
@@ -397,7 +475,7 @@
                 setMylistsAvatar(data.avatar_url || data.avatarUrl || '', data.nickname || '');
                 if (!data.logged_in) {
                     infoEl.text('未登录网易云音乐账号');
-                    contentEl.html('<div class="alert alert-warning mb-0" style="margin-top:8px;">请先登录网易云音乐账号，再回到「我的歌单」刷新同步。<div class="mt-2"><a href="/login" class="btn btn-sm btn-primary" style="margin-top:0;">去登录</a></div></div>');
+                    contentEl.html('<div class="alert alert-warning mb-0" style="margin-top:8px;">请先登录网易云音乐账号，再回到「我的歌单」刷新同步。<div class="mt-2"><a href="/login" class="btn btn-sm btn-primary">去登录</a></div></div>');
                     return;
                 }
                 const slotText = data.slot_label ? (data.slot_label + ' · ') : '';
@@ -458,7 +536,13 @@
                 const id = String($(this).data('id') || '');
                 if (!id) return;
                 loadPlaylistDetail(id);
-                $('html,body').animate({ scrollTop: $('#playlist-result').offset().top }, 300);
+                scrollToSelector('#playlist-result');
+            });
+            $(document).on('keydown', '.mylist-item', function(e) {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    $(this).trigger('click');
+                }
             });
 
             // 歌单分页渲染
@@ -485,14 +569,14 @@
                     const song = playlistTracks[i];
                     const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
                         <div class="track-info">
-                            <img src="${escHtml(song.picUrl || '')}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;">
+                            <img src="${escHtml(song.picUrl || '')}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
                             <div class="track-text">
                                 <strong class="playlist-title">${i + 1}. ${escHtml(song.name || '')}</strong> - <span>${escHtml(song.artists || '')}</span> <span class="text-muted">[${escHtml(song.album || '')}]</span>
                             </div>
                         </div>
                         <div class="track-actions">
-                            <button class="btn btn-sm btn-outline-primary select-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">解析</button>
-                            <button class="btn btn-sm btn-success download-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">下载</button>
+                            <button type="button" class="btn btn-sm btn-outline-primary select-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">解析</button>
+                            <button type="button" class="btn btn-sm btn-success download-song" data-id="${escHtml(song.id || '')}" data-name="${escHtml(song.name || '')}">下载</button>
                         </div>
                     </li>`;
                     $('#playlist-tracks').append(item);
@@ -535,10 +619,7 @@
 
             // 歌单解析（歌单解析页与「我的歌单」点击歌单共用）
             function loadPlaylistDetail(pid) {
-                if (!pid) {
-                    alert('请输入歌单ID或链接');
-                    return;
-                }
+                if (!pid) return;
                 currentPlaylistId = pid;
                 clearTimeout(batchPollTimer);
                 batchTaskId = null;
@@ -547,6 +628,8 @@
                 $('#batch-download-btn').show();
                 $('#batch-quality').show();
                 $('#batch-errors').empty();
+                setStatus('#playlist-status', '正在解析歌单…');
+                setBusy('#playlist-btn', true, '解析中…');
                 $.get('/Playlist', Object.assign({ id: pid }, forceRefreshPayload()), function(data) {
                     if (data.status === 200) {
                         const pl = data.data.playlist;
@@ -559,6 +642,7 @@
                         playlistPage = 1;
                         renderPlaylistPage();
                         $('#playlist-result').removeClass('d-none');
+                        setStatus('#playlist-status', '');
                         updateResultVisibility($('#mode-select').val());
                     } else {
                         playlistTracks = [];
@@ -570,7 +654,8 @@
                         $('#playlist-pager').addClass('d-none');
                         $('#playlist-result').removeClass('d-none');
                         updateResultVisibility($('#mode-select').val());
-                        $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + respMsg(data) + '</li>');
+                        $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + escHtml(respMsg(data)) + '</li>');
+                        setStatus('#playlist-status', '歌单解析失败：' + respMsg(data), 'error');
                     }
                 }, 'json').fail(function(xhr) {
                     playlistTracks = [];
@@ -583,13 +668,17 @@
                     $('#playlist-pager').addClass('d-none');
                     $('#playlist-result').removeClass('d-none');
                     updateResultVisibility($('#mode-select').val());
-                    $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + err + '</li>');
+                    $('#playlist-tracks').html('<li class="list-group-item">歌单解析失败：' + escHtml(err) + '</li>');
+                    setStatus('#playlist-status', '歌单解析失败：' + err, 'error');
+                }).always(function() {
+                    setBusy('#playlist-btn', false);
                 });
             }
             $('#playlist-btn').on('click', function() {
                 let pid = $('#playlist_id').val().trim();
                 if (!pid) {
-                    alert('请输入歌单ID或链接');
+                    setStatus('#playlist-status', '请输入歌单 ID 或链接', 'error');
+                    $('#playlist_id').trigger('focus');
                     return;
                 }
                 const idMatch = pid.match(/playlist\?id=(\d+)/);
@@ -600,12 +689,15 @@
             $(document).on('click', '#album-btn', function() {
                 let aid = $('#album_id').val().trim();
                 if (!aid) {
-                    alert('请输入专辑ID或链接');
+                    setStatus('#album-status', '请输入专辑 ID 或链接', 'error');
+                    $('#album_id').trigger('focus');
                     return;
                 }
                 // 支持直接粘贴专辑链接
                 const idMatch = aid.match(/album\?id=(\d+)/);
                 if (idMatch) aid = idMatch[1];
+                setStatus('#album-status', '正在解析专辑…');
+                setBusy('#album-btn', true, '解析中…');
                 $.get('/Album', Object.assign({ id: aid }, forceRefreshPayload()), function(data) {
                     if (data.status === 200) {
                         const al = data.data.album;
@@ -618,26 +710,33 @@
                         al.songs.forEach(function(song, idx) {
                             const item = `<li class="list-group-item d-flex justify-content-between align-items-center">
                                 <div class="track-info">
-                                    <img src="${song.picUrl}" alt="cover" style="width:32px;height:32px;object-fit:cover;border-radius:4px;">
+                                    <img src="${song.picUrl}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:6px;">
                                     <div class="track-text">
                                         <strong class="playlist-title">${idx+1}. ${song.name}</strong> - <span>${song.artists}</span> <span class="text-muted">[${song.album}]</span>
                                     </div>
                                 </div>
                                 <div class="track-actions">
-                                    <button class="btn btn-sm btn-outline-primary select-song" data-id="${song.id}" data-name="${song.name}">解析</button>
-                                    <button class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary select-song" data-id="${song.id}" data-name="${song.name}">解析</button>
+                                    <button type="button" class="btn btn-sm btn-success download-song" data-id="${song.id}" data-name="${song.name}">下载</button>
                                 </div>
                             </li>`;
                             $('#album-tracks').append(item);
                         });
                         $('#album-result').removeClass('d-none');
+                        setStatus('#album-status', '');
                         updateResultVisibility($('#mode-select').val());
                     } else {
                         $('#album-result').removeClass('d-none');
                         updateResultVisibility($('#mode-select').val());
-                        $('#album-tracks').html('<li class="list-group-item">专辑解析失败：' + respMsg(data) + '</li>');
+                        $('#album-tracks').html('<li class="list-group-item">专辑解析失败：' + escHtml(respMsg(data)) + '</li>');
+                        setStatus('#album-status', '专辑解析失败：' + respMsg(data), 'error');
                     }
-                }, 'json');
+                }, 'json').fail(function(xhr) {
+                    const err = (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.data && xhr.responseJSON.data.msg))) || '请求失败';
+                    setStatus('#album-status', '专辑解析失败：' + err, 'error');
+                }).always(function() {
+                    setBusy('#album-btn', false);
+                });
             });
 
             // 音乐下载功能
@@ -646,7 +745,8 @@
                 const quality = $('#download_quality').val();
                 
                 if (!musicId) {
-                    alert('请输入音乐ID或URL');
+                    setStatus('#download-status', '请输入音乐 ID 或链接', 'error');
+                    $('#download_id').trigger('focus');
                     return;
                 }
                 
@@ -658,8 +758,9 @@
                 }
                 
                 // 显示进度条
+                setStatus('#download-status', '正在下载并写入元信息…');
                 $('#download-progress').removeClass('d-none');
-                $('#download-btn').prop('disabled', true).text('下载中...');
+                setBusy('#download-btn', true, '下载中…');
                 
                 // 使用XMLHttpRequest来处理下载并获取响应头
                 const xhr = new XMLHttpRequest();
@@ -685,8 +786,8 @@
                         document.body.removeChild(a);
                         window.URL.revokeObjectURL(url);
                         
-                        // 显示完成提示
-                        alert('✅ 音乐文件下载完成！');
+                        // 显示完成提示（行内反馈，不弹窗打断）
+                        setStatus('#download-status', '已开始下载：' + (filename || 'music.flac'), 'success');
                         console.log(`下载完成: ${filename}`);
                         if (downloadMessage) {
                             console.log(`服务器消息: ${downloadMessage}`);
@@ -700,9 +801,9 @@
                                 const j = JSON.parse(reader.result);
                                 msg = j.message || (j.data && j.data.msg) || msg;
                             } catch (e) {}
-                            alert('下载失败：' + msg);
+                            setStatus('#download-status', '下载失败：' + msg, 'error');
                             $('#download-progress').addClass('d-none');
-                            $('#download-btn').prop('disabled', false).text('下载音乐');
+                            setBusy('#download-btn', false);
                         };
                         reader.readAsText(xhr.response);
                         return;
@@ -710,13 +811,13 @@
                     
                     // 重置按钮状态
                     $('#download-progress').addClass('d-none');
-                    $('#download-btn').prop('disabled', false).text('下载音乐');
+                    setBusy('#download-btn', false);
                 };
                 
                 xhr.onerror = function() {
-                    alert('下载出错，请重试');
+                    setStatus('#download-status', '下载出错，请重试', 'error');
                     $('#download-progress').addClass('d-none');
-                    $('#download-btn').prop('disabled', false).text('下载音乐');
+                    setBusy('#download-btn', false);
                 };
                 
                 // 发送请求
@@ -731,20 +832,21 @@
                 const songName = $(this).data('name');
                 
                 if (!musicId) {
-                    alert('无法获取音乐ID');
+                    setStatus('#download-status', '无法获取音乐 ID，请刷新后重试', 'error');
                     return;
                 }
                 
                 // 填充下载ID并跳转到下载功能区域
                 $('#download_id').val(musicId);
                 $('#mode-select').val('download').trigger('change');
-                $('html,body').animate({scrollTop: $('#main-form').offset().top}, 300);
+                setStatus('#download-status', '已填入歌曲 ID，确认音质后点击“下载音乐”');
+                scrollToSelector('#main-form');
             });
 
             // 歌单批量下载：一键下载到服务端 downloads 目录
             $('#batch-download-btn').on('click', function() {
                 if (!currentPlaylistId) {
-                    alert('请先解析歌单');
+                    setStatus('#playlist-status', '请先解析歌单', 'error');
                     return;
                 }
                 const quality = $('#batch-quality').val();
@@ -769,12 +871,13 @@
                             batchPollTimer = setTimeout(pollBatchTask, 800);
                         }
                     } else {
-                        alert('创建批量下载任务失败：' + (res.message || '未知错误'));
+                        const msg = res.message || '未知错误';
+                        setStatus('#playlist-status', '创建批量下载任务失败：' + msg, 'error');
                         $btn.prop('disabled', false).text('一键下载歌单');
                         $('#batch-progress-box').addClass('d-none');
                     }
                 }, 'json').fail(function() {
-                    alert('创建批量下载任务失败，请检查服务是否正常');
+                    setStatus('#playlist-status', '创建批量下载任务失败，请检查服务是否正常', 'error');
                     $btn.prop('disabled', false).text('一键下载歌单');
                     $('#batch-progress-box').addClass('d-none');
                 });
@@ -798,6 +901,8 @@
         // 渐进增强：支持 WebGL2 的现代浏览器用 Glass-HQ 渲染真实折射液态玻璃，否则继续使用 CSS 毛玻璃
         (function () {
             if (!('OffscreenCanvas' in window)) return;
+            // 减少动态或减少透明度时不启用折射玻璃，交给 CSS 实色兜底
+            if (window.matchMedia && (window.matchMedia('(prefers-reduced-motion: reduce)').matches || window.matchMedia('(prefers-reduced-transparency: reduce)').matches)) return;
             var testCanvas = document.createElement('canvas');
             if (!testCanvas.getContext || !testCanvas.getContext('webgl2')) return;
             if (typeof CSS === 'undefined' || !CSS.supports || !CSS.supports('color', 'light-dark(#fff, #000)')) return;
